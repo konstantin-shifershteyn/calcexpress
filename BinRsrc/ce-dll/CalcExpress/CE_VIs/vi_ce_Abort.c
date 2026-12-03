@@ -11,8 +11,18 @@
 
 #include <ceAccessContext.h>
 
+
+enum {
+	actTrigger = 0,
+	actReset,
+	actCheck,
+	actFlip
+};
+// =================================================================
 MgErr	__cdecl	viCEAbort(
 				LVRefNum	*pRefNum,	//_CE_InstancePnt *InstanceRef,
+				int32		action,		// >>> #CE_4.0.3 2026-11-29
+				LVBoolean	*state,		// >>> #CE_4.0.3 2026-11-29
 				LVBoolean	*err_f)
 {
 	_CE_Instance	*ip;
@@ -21,14 +31,42 @@ MgErr	__cdecl	viCEAbort(
 	if (*err_f)
 		return err;
 
-	// ***** Convert LVRefNum to Instance Reference (CE 3.0)
-	if ( !(ip = (_CE_Instance*)ceref_GetRefData(*pRefNum, &err)) )
-		goto err_InstanceReference;
+// >>> #CE_4.0.3 2026-11-22 : revamped code
+	_CE_ASYNCACC_LOCK_SHARED();			// shared lock for async access
 
-	if ( ! _CEContext_Abort(ip)) {
-err_InstanceReference:
-		// *** IF INVALID INSTANCE REFERENCE ***
+	// ***** Convert LVRefNum to CE Instance Reference
+	if ((ip = (_CE_Instance*)ceref_GetRefData(*pRefNum, &err)) == NULL) {
 		*err_f = LVTRUE;
 	}
+	else {
+		if (ip->signature != CE_CONTEXT_SIGNATURE) {
+			*err_f = LVTRUE;
+		}
+		else {
+			//ip->CancelTag = TRUE;
+// >>> #CE_4.0.3 2026-11-29
+			switch(action) {
+			case actTrigger:
+				ip->CancelTag = TRUE;
+				*state = LVTRUE;
+				break;
+			case actReset:
+				ip->CancelTag = FALSE;
+				*state = LVFALSE;
+				break;
+			case actCheck:
+				*state = ip->CancelTag ? LVTRUE : LVFALSE;
+				break;
+			case actFlip:
+				*state = ip->CancelTag ? LVTRUE : LVFALSE;
+				ip->CancelTag = FALSE;
+				break;
+			}
+// <<< #CE_4.0.3 2026-11-29
+		}
+	}
+	_CE_ASYNCACC_UNLOCK_SHARED();		// unlock
+// <<< #CE_4.0.3 2026-11-22
+
 	return err;
-}
+}	

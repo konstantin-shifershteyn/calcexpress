@@ -12,9 +12,8 @@
 
 #include <RsrcManager\RsrcManager.h>
 
+#define	__CERSAMG_LOCK_TMO_MS		5000
 
-#define	__CERSAMG_ATTEMPT_MAX		100
-#define	__cersamg_WaitProcedure(x)	Sleep(__min((x) * 2, 50))
 
 // ===========  Private Data =======================
 
@@ -23,6 +22,7 @@ static	int32				Initialized = FALSE;
 
 
 // ===========  Private Function Prototypes  =======
+__inline void *	Priv_cersamg_check(__cersamg_RsrcHeader* ihp, uInt32 sign);
 
 __inline void * __cersamg_lock		(__cersamg_RsrcHeader *ihp, uInt32 sign);
 __inline void * __cersamg_unlock	(__cersamg_RsrcHeader *ihp, uInt32 sign);
@@ -81,7 +81,7 @@ void * __cdecl cersamg(	int32					cmd,
 __inline void * Priv_cersamg_check( __cersamg_RsrcHeader *ihp, uInt32 sign)
 {
 	if (ihp == NULL)			return NULL;
-	if ( DSCheckPtr(ihp))		return NULL;
+//	if (DSCheckPtr(ihp))		return NULL;	// >>> #CE_4.0.3 2026-11-21 : DSCheckPtr function validates for the NULL pointer only
 	if (ihp->signature != sign)	return NULL;
 	return ihp;
 }
@@ -89,11 +89,11 @@ __inline void * Priv_cersamg_check( __cersamg_RsrcHeader *ihp, uInt32 sign)
 // ===========================================
 __inline void * __cersamg_check( __cersamg_RsrcHeader *ihp, uInt32 sign)
 {
-	EnterCriticalSection(&csTag);
-
-	ihp = Priv_cersamg_check(ihp, sign);
-
-	LeaveCriticalSection(&csTag);
+	if (ihp) {		// >>> #CE_4.0.3 2026-11-21
+		EnterCriticalSection(&csTag);
+		ihp = Priv_cersamg_check(ihp, sign);
+		LeaveCriticalSection(&csTag);
+	}
 	return ihp;
 }
 
@@ -101,29 +101,38 @@ __inline void * __cersamg_check( __cersamg_RsrcHeader *ihp, uInt32 sign)
 __inline void * __cersamg_lock( __cersamg_RsrcHeader *ihp, uInt32 sign)
 {
 	int32	counter = 0;
+	uInt32	ms = 0;
 
 	for (;;) {
 		EnterCriticalSection(&csTag);
 
-		// *****  Проверить указатель на контекст
+		// *****  Check the resource pointer
 		if ( !(ihp = Priv_cersamg_check(ihp, sign)) )
 			break;
 
-		// *****  Если ресурс свободен, то захватить и выход
+		// *****  If the resource is free, lock it and exit
 		if ( !(ihp->LockTag) ) {
 			ihp->LockTag = TRUE;
 			break;
 		}
-		// *****  Если ресурс занят
+		// *****  If the resource is locked
 
 		LeaveCriticalSection(&csTag);
 
-		// *****  Выход если количество попыток исчерпано
-		if (++counter >= __CERSAMG_ATTEMPT_MAX)
-			return NULL;
-
-		// *****  Ждать
-		__cersamg_WaitProcedure(counter);
+// >>> #CE_4.0.3 2026-11-21
+// timeout implementation revamped
+#pragma warning(push)
+#pragma warning(disable: 28159)
+		if  (ms) {
+			if (GetTickCount() - ms > __CERSAMG_LOCK_TMO_MS)
+				return NULL;
+		}
+		else {
+			ms = GetTickCount();
+		}
+		Sleep(++counter < 25 ? counter * 2 : 50);
+#pragma warning(pop)
+// <<< #CE_4.0.3 2026-11-21
 	}
 	LeaveCriticalSection(&csTag);
 	return ihp;

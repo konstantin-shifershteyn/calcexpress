@@ -80,7 +80,7 @@ MgErr __cdecl	cseVI_DllInstance_Reserve(InstanceDataPtr *pDllInstanceData)
 		//SetDSStorage( (int32)iCESP );
 		*pDllInstanceData = iCSE;
 	}
-return err;
+	return err;
 }
 
 

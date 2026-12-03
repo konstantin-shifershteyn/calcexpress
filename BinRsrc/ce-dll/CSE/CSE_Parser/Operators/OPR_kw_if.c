@@ -59,7 +59,8 @@ MgErr	Opr_if(		_ScrParserInst	*pi,
 
 	// *** PARSE CONDITIONAL EXPRESSION
 	// --------------------------------
-	err = CSE_ParseExpression(pi, -1, FALSE, err_f);
+//	err = CSE_ParseExpression(pi, -1, FALSE, err_f);
+	err = CSE_ParseExpression(pi, -1, FALSE, FALSE, err_f);		// >>> #CE_4.0.3 2026-11-27
 
 out:
 	*exOff = *cOff;

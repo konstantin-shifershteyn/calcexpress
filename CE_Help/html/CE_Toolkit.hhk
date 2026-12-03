@@ -29,6 +29,21 @@
 		<param name="Name" value="Array Indexation">
 		<param name="Local" value="ce_syntax_op_array.html">		</OBJECT>
 	<LI><OBJECT type="text/sitemap">
+		<param name="Name" value="Index Range Symbols">
+		<param name="Name" value="Index Range Symbols">
+		<param name="Local" value="ce_syntax_op_array.html#ce_idxrange_symbols">
+		</OBJECT>
+	<LI><OBJECT type="text/sitemap">
+		<param name="Name" value="Index Range Operator">
+		<param name="Name" value="Index Range Operator">
+		<param name="Local" value="ce_syntax_op_array.html#ce_op_idxrange">
+		</OBJECT>
+	<LI><OBJECT type="text/sitemap">
+		<param name="Name" value="Subscript Operator">
+		<param name="Name" value="Subscript Operator">
+		<param name="Local" value="ce_syntax_op_array.html#ce_op_subscript">
+		</OBJECT>
+	<LI><OBJECT type="text/sitemap">
 		<param name="Name" value="Assignment Operators">
 		<param name="Name" value="Assignment Operators">
 		<param name="Local" value="ce_syntax_op_assignment.html">		</OBJECT>

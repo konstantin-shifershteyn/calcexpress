@@ -48,7 +48,9 @@ enum {
 	estInvalidRefNum		= CSE_ERR_INVINSTANCE	,
 	estSyntaxError			= CSE_ERR_SYNTAX		,
 	estRuntimeError			= CSE_ERR_RUNTIME		,
-	estCancelled			= CSE_ERR_ABORT
+	estCancelled			= CSE_ERR_ABORT			,
+	estInstanceLocked		= CSE_ERR_INSTLOCKED	,	// >>> #CE_4.0.3 2026-11-20
+	estInstanceRunning		= CSE_ERR_INSTRUNNING		// >>> #CE_4.0.3 2026-11-20
 };
 
 
@@ -143,6 +145,7 @@ STATIC_ASSERT_PNT_BYTES_OFFSET(iPScrArray,buff);
 
 typedef	struct	_iPScrInst	*_iPScrInstPnt;
 typedef	struct  _iPScrInst	{
+	// the first three fields are used by the Resource Access Manager and must match the __cersamg_RsrcHeader structure defined in RsrcManager.h
 	uInt32			signature;			// context signature
 	int32			SyncTag;			// synchronization tag (like a semaphore)
 	Bool32			CancelTag;			// tag of abort condition
@@ -171,6 +174,9 @@ typedef	struct  _iPScrInst	{
 	//
 	LStrHandle		rtlScriptPath;
 	LStrHandle		rtlSearchPaths;
+	//
+	size_t			runnerID;			// [#CE_4.0.3 2026-11-20]
+	Bool32			*pCeCancelTag;		// is used in FuncVIs to check an abort signal	[#CE_4.0.3 2026-11-29]
 
 } iPScrInstance, *iPScrInstancePnt;
 STATIC_ASSERT_PNT_BYTES_OFFSET(iPScrInstance,Script);

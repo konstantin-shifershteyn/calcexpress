@@ -23,20 +23,17 @@ Bool32	_vectX_get_par(	_dbl_operand	*in,
 // ------------------------------
 // The function prepares a result
 // ------------------------------
-void	_vectX_init_result(	_dbl_operand	*out,
-							int32			size )
+void	_vectX_init_result(	_dbl_operand *out, int32 size )
 {
-	int32	maxSize;
-
-	maxSize = (int32)(DSMaxMem()/sizeof(float64));	// у меня возвращает 0
-	if (maxSize <= 0) {
-		maxSize = 16*1024*1024/sizeof(float64);		// 16MB
-	}
+#define _TO_STRING_(v)		#v
+#define _STRINGIZING_(v)	_TO_STRING_(v)
+#define	MAX_ELEMENTS		8*1024*1024
 
 	if (size < 0)	size = 0;
 
-	if (size > maxSize) {
-		out->erMsg = "Too large array size is requested";
+	if (size > MAX_ELEMENTS) {
+		out->erMsg = "Output vector size is too large (the function has a limit of "_STRINGIZING_(MAX_ELEMENTS)" elements)";
+		out->alloc = FALSE;
 		size = 0;
 	}
 	else {
@@ -47,11 +44,13 @@ void	_vectX_init_result(	_dbl_operand	*out,
 			size = 0;
 		}
 	}
-
 	out->ResType	= OPTYPE_A1DBL;
-	out->nDims	= 1;
-	out->size1	= size;
-	out->size2	= 1;
+	out->nDims		= 1;
+	out->size1		= size;
+	out->size2		= 1;
+#undef _TO_STRING_
+#undef _STRINGIZING_
+#undef	MAX_ELEMENTS
 }
 
 // =========================================

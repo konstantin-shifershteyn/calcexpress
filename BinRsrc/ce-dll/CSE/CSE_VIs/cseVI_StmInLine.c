@@ -55,7 +55,8 @@ MgErr	__cdecl	cseVIStmInLine(
 	if (!CSE_Context_Lock(iCSE)) {
 err_InstanceReference:
 		// *** IF INVALID INSTANCE REFERENCE ***
-		*ExecStatus = estInvalidRefNum;
+		//*ExecStatus = estInvalidRefNum;
+		*ExecStatus = CSE_Context_Check(iCSE) ? estInstanceLocked : estInvalidRefNum;	// >>> #CE_4.0.3 2026-11-21
 		return noErr;
 	}
 

@@ -99,6 +99,8 @@ EXPORTS
 	viCETestInst
 	viCEDiagExp
 	viCEEval
+	viCEEval_Callback_Reserve
+	viCEEval_Callback_Abort
 	viCEParse
 	viCEComp
 
@@ -124,6 +126,9 @@ EXPORTS
 	cseVITestInst
 	cseVIParse
 	cseVIExecute
+	cseVIExecute_Callback_Reserve
+	cseVIExecute_Callback_Abort
+	cseVIGetExecStatus
 
 	cseVICtxErrAcc
 	cseVIDiagScript

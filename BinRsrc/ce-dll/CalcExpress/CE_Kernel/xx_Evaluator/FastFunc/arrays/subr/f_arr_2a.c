@@ -237,12 +237,5 @@ int32 _arr_sort_cmp_str(LStr **a, LStr **b)
 // *** функция сравнения strings для QSort() : Case Insensitive
 int32 _arr_sort_CMP_STR(LStr **a, LStr **b)
 {
-	int32	l1 = LStrLen(*a);
-	int32	l2 = LStrLen(*b);
-
-	if ( !StrNCaseCmp( LStrBuf(*a), LStrBuf(*b), __min(l1,l2)) )
-		return 0;
-	if (l1 > l2)
-		return 1;
-	return -1;
+	return LStrCaseCmp(*a, *b);		// >>> #CE_4.0.3 2026-11-24
 }

@@ -42,13 +42,14 @@ typedef struct {
 } _CE_Proc_Params;
 
 // ===================================================
-// Структура описывает Контекст Экземпляра CalcExpress
+// Defines the CalcExpress Instance Context
 // ===================================================
 // >>> #CE_3.0.2 2026-06-12
 typedef struct {
-	uInt32					signature;	// contains signature if context is valid
-	int32					SyncTag;	// 
-	Bool32					CancelTag;	// 
+	// the first three fields are used by the Resource Access Manager and must match the __cersamg_RsrcHeader structure defined in RsrcManager.h
+	uInt32					signature;	// context signature
+	int32					SyncTag;	// synchronization tag (like a semaphore)
+	Bool32					CancelTag;	// tag of abort condition
 							// ---
 	int32					VCHandle;	// handle of Variable Context
 							// ---
@@ -77,12 +78,12 @@ typedef struct {
 	int32					FIONum;		// actual number of elements in the Stack of Functions & Indexations	//кол-во элементов в стеке
 //	int32					__pad_3__;
 							// ---
-	int32					ErrCode;	// код ошибки
+	int32					ErrCode;	// error code
 	int32					__pad_4__;
-	LStrHandle				ErrMsg;		// сообщение об ошибке
+	LStrHandle				ErrMsg;		// error message
 							// ---
-	_Operand				LOpd;		// временные операнды
-	_Operand				ROpd;
+	_Operand				LOpd;		// temporary operand - leftside
+	_Operand				ROpd;		// temporary operand - rightside
 							// ---
 	_CE_Proc_Params			procPars;	//params;		// Evaluation Parameters
 //	int32					__pad_5__;
@@ -90,7 +91,7 @@ typedef struct {
 	int32					oldVCH;			// used to check VC Handle changed between calls of CE Instance [#CE_3.0.2 2026-06-19]
 	uInt32					vmChangeCnt;	// used to check VarMan variable(s) deleted, this can make variable pointers invalid [#CE_3.0.2 2026-06-19]
 							// ---
-//	int32					reserved[7];
+	size_t					runnerID;		// [#CE_4.0.3 2026-11-19]
 							//
 } _CE_Instance, *_CE_InstancePnt;
 // <<< #CE_3.0.2 2026-06-12

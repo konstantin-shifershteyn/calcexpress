@@ -5,59 +5,54 @@
  * (See accompanying LICENSE file in the root directory for full terms)
  * ********************************************************************* */
 
+SRWLOCK	_CE_AsyncAcc_SRWLock = SRWLOCK_INIT;	// 'Slim R/W Lock' for asynchronous access to CSE Instance [#CE_4.0.3 2026-11-22]
 
+// =================================================================
+//	Destroy the CSE Instance Context
+// =================================================================
 MgErr	CEKernel_Context_Destroy(_CE_Instance *ip)
 {
-	if (__CECheckReference(ip))
-		goto out;
+	LVRefNum	refnum;
+	MgErr		err = noErr;
 
-	// ============================
+	if (__CECheckReference(ip))
+		return noErr;
+
+	_CE_ASYNCACC_LOCK_EXCLUSIVE();		// exclusively lock any async access to the context [#CE_4.0.3 2026-11-22]
+
 	// *** clear 'signature' field
-	// ============================
 	ip->signature = 0;
 
-	// destroy stack of operands
-	// ========================
+	// *** destroy stack of operands
 	OpdStack_DestroyStack(ip);
 
-	// destroy stack of operations
-	// =======================
+	// *** destroy stack of operations
 	OpsStack_DestroyStack(ip);
 
-	// destroy stack of functions
-	// ======================
+	// *** destroy stack of functions
 	FIOStack_DestroyStack(ip);
 
-	// destroy array of expression items
-	// ====================================
+	// *** destroy array of expression items
 	ExAr_Destroy(ip);
 
-	// destroy strings
-	// ================
+	// *** destroy strings
 	DSDisposeHandle( ip->str );
 	DSDisposeHandle( ip->ErrMsg );
 
-	// destroy temporary operands
-	// ============================
+	// *** destroy temporary operands
 	DSDisposeHandle( ip->LOpd.str );
 	DSDisposeHandle( ip->ROpd.str );
 
-	// ===================
-	// destroy context
-	// ===================
+	// ### destroy context
 	DSDisposePtr(ip);
 
-	// ======================
-	// destroy LabVIEW RefNum
-	// ======================
-	{
-		LVRefNum	refnum;
-		MgErr		err = noErr;
-		refnum = ceref_GetRefnum((LVRefNumData)ip,  &err);
-		if (refnum)
-			ceref_Destroy(refnum, &err);
+	// ### destroy LabVIEW RefNum
+	refnum = ceref_GetRefnum((LVRefNumData)ip,  &err);
+	if (refnum) {
+		ceref_Destroy(refnum, &err);
 	}
-out:
+	_CE_ASYNCACC_UNLOCK_EXCLUSIVE();		// unlock async access [#CE_4.0.3 2026-11-22]
+
 	return noErr;
 }
 

@@ -15,14 +15,14 @@
 
 #define	__DLL_VER_MAJOR		4
 #define	__DLL_VER_MINOR		0
-#define	__DLL_RELEASE		0
+#define	__DLL_RELEASE		3
 
 
 // *** DEFINITIONS FOR THE C COMPILER ***
 
 #define	PRODUCT_FULL_NAME	"CalcExpress Toolkit" 
 #define	PRODUCT_NAME		"CalcExpress"	// brief product name
-#define PRODUCT_VERSION		"4.0.2"			// version
+#define PRODUCT_VERSION		"4.0.3"			// version
 #define	PRODUCT_RELEASE		""				// release/fix (e.g., beta or r1, or f1)
 
 #define	COPYRIGHT			"Copyright (c) 2000-2026, Konstantin Shifershteyn"

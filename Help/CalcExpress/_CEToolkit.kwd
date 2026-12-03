@@ -234,6 +234,8 @@ IFFTc() function
 IFHIT() function
 IFHT() function
 imag() function
+Index Range Operator
+Index Range Symbols
 inf() function
 infn() function
 int() function
@@ -409,6 +411,7 @@ String Constants
 String functions
 String functions overview
 submtx() function
+Subscript Operator
 substr() function
 subvec() function
 sum() function

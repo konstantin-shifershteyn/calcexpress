@@ -1,0 +1,27 @@
+/*
+This example script demonstrates infinite loops that never stop.
+In this utility, an infinite loop can only be terminated using
+the 'Abort' button.
+
+When programming your code in LabVIEW, use
+"CSE - Abort Script Execution.vi" for abnormal termination of a
+running CSE script. From within a script, execution can be
+terminated using the 'abort()' function. In both cases, if there
+are multiple scripts in a script call chain, all scripts in the
+chain are terminated.
+*/
+
+// ### infinite loop (for-statement)
+for(i=0;;)
+  i++;
+
+// ### infinite loop (goto-statement)
+j = 0;
+label:
+  j++;
+goto label;
+
+// ### infinite loop with an abort stub
+for(i=0; ;i++)
+  if (i == 1000)
+     abort();

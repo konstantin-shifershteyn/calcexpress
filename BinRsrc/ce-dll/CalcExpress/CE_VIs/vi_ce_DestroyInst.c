@@ -23,23 +23,26 @@ MgErr	__cdecl	viCEDestroyInst(
 	int32				cmd;
 	MgErr				err = noErr;
 
-	// ***** Convert LVRefNum to Instance Reference (CE 3.0)
+	// ### Convert LVRefNum to CE Instance Reference
 	if ( !(ip = (_CE_Instance*)ceref_GetRefData(*pRefNum, &err)) )
 		goto err_InstanceReference;
 
-	// ----------------------------------------------
-	// ≈сли контекст зарегистрирован в Resource Store
-	// (т.е. открыт динамически), то разрушить его,
-	// иначе освободить (уменьшить) занимаемую пам€ть
-	// ----------------------------------------------
+	// ---------------------------------------------------------
+	// ### Destroy the Instance Context if it is registered in
+	// ### the Resource Store (i.e., it was dynamically opened).
+	// ### Otherwise, clean it up (free memory).
+	// ---------------------------------------------------------
 	if ( cerstor(cersCmd_TagRemove, cersOwner_CEInstance, (size_t*)&ip)) {
-			cmd = CEK_CMD_Cntx_FreeMem;	*Destroyed = LVFALSE;
+		cmd = CEK_CMD_Cntx_FreeMem;
+		*Destroyed = LVFALSE;
 	}
-	else {	cmd = CEK_CMD_Cntx_Destroy;	*Destroyed = LVTRUE; }
+	else {
+		cmd = CEK_CMD_Cntx_Destroy;
+		*Destroyed = LVTRUE;
+	}
 
-	// -------------------------
-	// *****  «ахватить контекст
-	// -------------------------
+	// ### Lock the Instance Context
+	// -----------------------------
 	if (!_CEContext_Lock(ip)) {
 err_InstanceReference:
 		// *** IF INVALID INSTANCE REFERENCE ***
@@ -48,14 +51,12 @@ err_InstanceReference:
 		return noErr;
 	}
 
-	// ------------------------
-	// *****  ¬ызвать CE Kernel
+	// ### call the CE Kernel
 	// ------------------------
 	err = cekrnl( cmd, &ip, NULL, NULL, err_f);
 
-	// --------------------------------------------------
-	// *****  ќсвободить контекст (ничего страшного, если уничтожили)
-	// --------------------------------------------------
+	// ### Release the Context (no problem if it has been destroyed)
+	// -------------------------------------------------------------
 	_CEContext_Unlock(ip);
 
 	return noErr;

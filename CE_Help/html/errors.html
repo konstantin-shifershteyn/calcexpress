@@ -36,7 +36,7 @@ td.Col2  { padding:2pt 2pt 2pt 5pt; valign:top; border:1px solid black; }
 <a name="err_ce_vi"></a>
 <h2><img src="image/out_cluster1.png">  CalcExpress and CSE VI error codes</h2>
 
-<p>Top-level CalcExpress and CSE VIs return error information in a standard <b>error out</b> cluster. If an error occurs, the <b>status</b> member of the cluster is set to TRUE, the <b>code</b> member contains an error code, and the <b>source</b> member contains both the location where the error occurred and the error description. CalcExpress and CSE specific error codes are listed below. Note that <b>code</b> can indicate a LabVIEW memory manager error code if a memory error occurs. In addition, <b>code</b> can contain a user-defined code if you specify it in your FuncVI using <a href="vi_Exp_-_Error_handler.html">Exp - Error handler.vi</a>.</p>
+<p>Top-level CalcExpress and CSE VIs return error information in a standard <b>error out</b> cluster. If an error occurs, the <b>status</b> member of the cluster is set to TRUE, the <b>code</b> member contains an error code, and the <b>source</b> member contains both the location where the error occurred and the error description. CalcExpress and CSE specific error codes are listed below. Note that <b>code</b> can indicate a LabVIEW memory manager error code if a memory error occurs. In addition, <b>code</b> can contain a user-defined code if you specify it in your FuncVI using <a href="hprj:Exp - Error handler.vi">Exp - Error handler.vi</a>.</p>
 
 <table>
 <tr><td class="Col1">7100</td><td class="Col2"><b>Invalid CSE RefNum.</b></td></tr>
@@ -47,6 +47,12 @@ td.Col2  { padding:2pt 2pt 2pt 5pt; valign:top; border:1px solid black; }
 <tr><td class="Col1">7105</td><td class="Col2"><b>Generic Error.</b> In the current version, this error can only occur if the evaluation session time has expired.</td></tr>
 <tr><td class="Col1">7106</td><td class="Col2"><b>FuncVI not found. </b>A called function is not embedded, and the respective FuncVI could not be located.</td></tr>
 <tr><td class="Col1">7107</td><td class="Col2"><b>Invalid FuncVI.</b> A called FuncVI is invalid or is in an invalid state.</td></tr>
+<tr><td class="Col1">7108</td><td class="Col2"><b>Input Error.</b> An operation was not performed because of an input error.</td></tr>
+<tr><td class="Col1">7109</td><td class="Col2"><b>Call chain too deep.</b> Maximum script call chain depth reached (possible infinite recursion).</td></tr>
+<tr><td class="Col1">7110</td><td class="Col2"><b>CalcExpress Instance Locked.</b> CalcExpress instance is locked by another VI for too long.</td></tr>
+<tr><td class="Col1">7111</td><td class="Col2"><b>CalcExpress Instance Busy.</b> CalcExpress instance is busy: another VI is currently evaluating the expression within it.</td></tr>
+<tr><td class="Col1">7112</td><td class="Col2"><b>CSE Instance Locked.</b> CSE instance is locked by another VI for too long.</td></tr>
+<tr><td class="Col1">7113</td><td class="Col2"><b>CSE Instance Busy.</b> CSE instance is busy: another VI is currently executing the script within it.</td></tr>
 </table>
 
 <p>&nbsp;</p>

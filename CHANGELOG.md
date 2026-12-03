@@ -1,5 +1,41 @@
 # CalcExpress Toolkit Changelog
 
+## VERSION 4.0.3
+
+### CalcExpress and CSE
+
+* Multiple updates to improve the stability and usability of the script engine, including (but not limited to):
+  * Protection against infinite recursive script calls.
+  * Protection against concurrent runs of a script in the same CE/CSE Instance.
+  * Infinite loops and wait functions within a script can now be aborted using the Abort VIs.
+  * Robust handling of CE/CSE script termination invoked by the abort functions or VIs.
+  * Improved indexing of 2D arrays for indices out of dimension bounds.
+  * Improved error handling and reporting.
+* Bug resolved: the `sort` function (FastFunc) did not correctly perform a case-insensitive sort of string arrays.
+* New VIs:
+  * `CSE - Is Script Running.vi` returns the run status of a script.
+  * `CSE - Max call chain depth.vi` reads/writes the maximum allowed script call chain depth.
+* Interactive Script Processor (CSE ISP):
+  * General code revamp for the main UI and the Debug dialog.
+  * New `File >> Recent` and `File >> Favorites` menus.
+  * New example scripts.
+* `CalcExpress-errors.txt` and the help file are updated with new CE/CSE error codes.
+* New examples.
+
+### Additional info on VIs for developers
+
+* Updated the CLFN with new function parameters and callback functions in the following VIs:
+  * `CSE - Execute Script (Basic).vi`
+  * `[ce] CalcExpress - Eval Script.vi`
+* Updated the following FuncVIs:
+  * `FuncVI2-Call.vi` now checks for call chain depth.
+  * `FuncVI2-Exec.vi` now checks for call chain depth.
+  * `FuncVI-Wait.vi` now checks for an abort signal.
+  * `FuncVI-WaitUntil.vi` now checks for an abort signal.
+* `[ce] CalcExpress - Abort Evaluation.vi` now has a new `action` input.
+* Updated several low-level subVIs to support the new functionality.
+
+
 ## VERSION 4.0.1
 
 ### Bug Fix release

@@ -24,6 +24,7 @@ MgErr	CEKernel_Context_Create(_CE_InstancePnt *InstanceRef)
 	ip->oldVCH		= 0;						// >>> #CE_3.0.2 2026-06-19
 	ip->vmChangeCnt	= VM_HardChangeCounter();	// >>> #CE_3.0.2 2026-06-20
 	ip->writerID	= 0;						// >>> #CE_3.0.7 2026-07-23
+	ip->runnerID	= 0;						// >>> #CE_4.0.3 2026-11-19
 
 	ip->procPars.ParsingInProgress	= BitFALSE;
 	ip->procPars.ErrorOfParsing		= BitFALSE;

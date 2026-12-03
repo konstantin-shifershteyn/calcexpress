@@ -40,7 +40,8 @@ MgErr	__cdecl	viRTErrCode(
 	if (!_CEContext_Lock(ip)) {
 err_InstanceReference:
 		// *** IF INVALID INSTANCE REFERENCE ***
-		*errno_val = *prev_errno_val = CE_ERR_INVINSTANCE;
+		//*errno_val = *prev_errno_val = CE_ERR_INVINSTANCE;
+		*errno_val = *prev_errno_val = _CEContext_Check(ip) ? CE_ERR_INSTLOCKED : CE_ERR_INVINSTANCE;	// >>> #CE_4.0.3 2026-11-21
 		*err_f	= LVTRUE;
 		return noErr;
 	}

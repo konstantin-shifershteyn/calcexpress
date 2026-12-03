@@ -156,12 +156,13 @@ MgErr	CEKernel_Evaluator(	_CE_Instance		*ip,
 
 	if (ip->CancelTag) {
 		ip->CancelTag = FALSE;
-		err = CE_Error(ip, "Processing is aborted (an abort signal has been received)", NULL,NULL);
+		//err = CE_Error(ip, "Processing aborted (abort signal received)", NULL,NULL);
+		err = CE_Error_AddPure(ip, "Aborted", NULL, NULL);		// >>> #CE_4.0.3 2026-11-27
 		CE_Error_SetErrCode( ip, CE_ERR_ABORT, &errf);	//	errf = LVTRUE; it is set in the CE_Error_SetErrCode()
 		goto out;
 	}
 	if (ip->OpdNum > 1) {
-		err = CE_Error(ip, "Unprocessed operands remained (missing operator?)", NULL, NULL);
+		err = CE_Error(ip, "Unprocessed operands remain (missing operator?)", NULL, NULL);
 		errf = LVTRUE;
 		goto out;
 	}

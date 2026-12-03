@@ -52,7 +52,7 @@ MgErr	CSE_MakeErrorMessage(	iPScrInstance	*iCSE,		// context
 			err = LStrPrintf(iCSE->ErrMsg, "%HRuntime Error:\n", iCSE->ErrMsg);
 			break;
 		case estCancelled:
-			err = LStrPrintf(iCSE->ErrMsg, "%HAborted execution ", iCSE->ErrMsg);
+			err = LStrPrintf(iCSE->ErrMsg, "%HAborted ", iCSE->ErrMsg);
 			break;
 	}
 	if (err) goto out;
@@ -87,7 +87,7 @@ MgErr	CSE_MakeErrorMessage(	iPScrInstance	*iCSE,		// context
 	_MoveBlock( LStrBuf(*(iCSE->Script)) + pe->stmOffset, LStrBuf(*(iCSE->ErrMsg)) + oldLen, len);
 
 	if (pe->stmLength > iCSE->ErrSrcMaxLen)
-		if (err = LStrPrintf(iCSE->ErrMsg, "%H\n... (limited to %d characters)",
+		if (err = LStrPrintf(iCSE->ErrMsg, "%H\n... (truncated to %d characters)",
 				iCSE->ErrMsg, iCSE->ErrSrcMaxLen))
 			goto out;
 

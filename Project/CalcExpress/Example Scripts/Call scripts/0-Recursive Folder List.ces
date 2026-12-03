@@ -1,0 +1,43 @@
+/*
+This example script demonstrates recursive script calls
+for scanning folder paths in a directory tree.
+
+Scripts are invoked using the 'call' function, which reads
+and executes a script file. Each called script has its own
+variable context that does not interfere with the calling
+script's context. The 'call' function passes the specified
+parameters between the variable contexts of the calling and
+called scripts.
+*/
+
+if (CallLevel() == 0) {
+  // ### at the top level of the call chain, prompt for a root folder
+  if ((rootdir = FileDialog(FileGetAppPath(), 3)) == "")
+    return -1;
+}
+
+lim  = 0;                         // used to indicate an incomplete scan
+dirs = FileListDir(rootdir, 1);   // get folder names in the 'rootdir' folder
+size = size(dirs);                // number of found folders
+
+for (i=0; i < size; i++) {
+  dirs[i] = FileBuildPath(rootdir, dirs[i]); // build absolute path
+  dir = dirs[i];
+  // ### call a new instance of this script and pass the 'dir' variable to its 'rootdir' input.
+  // ### the resulting 'subdirs' array receives the 'dirs' variable from the called instance.
+  lim |= Call(ScriptPath(), "dir >> rootdir", "subdirs << dirs");
+  dirs = vector(dirs, subdirs);   // append found 'subdir' folders to the end of the 'dirs' array
+}
+
+if (CallLevel() >= 2) {   // ### limit the scan depth
+  return lim | (size(dirs) > size);  // return non-zero if there are remaining unscanned folders
+}
+if (CallLevel() == 0) {
+  // ### finalize and indicate the found folders if this instance is at
+  // ### the top-level of the call chain (i.e., scan is complete).
+  dirs = sort(dirs, 1);  // sort paths case-insensitively
+  probe(dirs, "Array of Folder Names");
+  if (lim)
+    MsgBox("Incomplete scan: depth limit reached.");
+}
+return lim;

@@ -25,22 +25,17 @@ Bool32	_matrX_get_par(	_dbl_operand	*opdArr,
 // ------------------------------
 // The function prepares a result
 // ------------------------------
-void	_matrX_init_result(	_dbl_operand	*out,
-				int32		rows,
-				int32		cols )
+void	_matrX_init_result(	_dbl_operand *out, int32 rows, int32 cols )
 {
-	int32	size, maxSize;
-
-	size	= rows * cols;
+#define _TO_STRING_(v)		#v
+#define _STRINGIZING_(v)	_TO_STRING_(v)
+#define	MAX_ELEMENTS		16*1024*1024
+	int32	size = rows * cols;
 	if (size < 0)	size = 0;
 
-	maxSize = (int32)(DSMaxMem()/sizeof(float64));	// у меня возвращает 0
-	if (maxSize <= 0) {
-		maxSize = 8*1024*1024/sizeof(float64);	// 8MB ( 1M values)
-	}
-
-	if (size > maxSize) {
-		out->erMsg = "Too large array size is requested";
+	if (size > MAX_ELEMENTS) {
+		out->erMsg = "Output matrix size is too large (the function has a limit of "_STRINGIZING_(MAX_ELEMENTS)" elements)";
+		out->alloc = FALSE;
 		size = 0;
 	}
 	else {
@@ -52,13 +47,16 @@ void	_matrX_init_result(	_dbl_operand	*out,
 		}
 	}
 	out->ResType	= OPTYPE_A2DBL;
-	out->nDims	= 2;
-	out->size1	= rows;
-	out->size2	= cols;
+	out->nDims		= 2;
+	out->size1		= rows;
+	out->size2		= cols;
 // >>> #CE_4.0.2 2026-11-17
 	if ((rows <= 0) || (cols <= 0))
 		out->size1 = out->size2 = 0;
 // <<< #CE_4.0.2 2026-11-17
+#undef _TO_STRING_
+#undef _STRINGIZING_
+#undef	MAX_ELEMENTS
 }
 
 // ========================================================================

@@ -76,7 +76,8 @@ MgErr	__cdecl	cseVILinkScripts(
 	if (!CSE_Context_Lock(iCSE)) {
 err_InstanceReference:
 		// *** IF INVALID INSTANCE REFERENCE ***
-		*ExecStatus = estInvalidRefNum;
+		//*ExecStatus = estInvalidRefNum;
+		*ExecStatus = CSE_Context_Check(iCSE) ? estInstanceLocked : estInvalidRefNum;	// >>> #CE_4.0.3 2026-11-21
 		return noErr;
 	}
 
@@ -126,7 +127,8 @@ err_InstanceReference:
 				err = LStr_Copy(CallbackVIPath, iCaller->rtlCallbackVIPath);
 			}
 			else {
-				*ExecStatus = estInvalidRefNum;
+				//*ExecStatus = estInvalidRefNum;
+				*ExecStatus = CSE_Context_Check(iCSE) ? estInstanceLocked : estInvalidRefNum;	// >>> #CE_4.0.3 2026-11-21
 			}
 			break;
 
@@ -148,7 +150,8 @@ err_InstanceReference:
 					iCaller->rtlCallee	= iCSE->rtlCallee;	// NULL
 				}
 				else {
-					*ExecStatus = estInvalidRefNum;
+					//*ExecStatus = estInvalidRefNum;
+					*ExecStatus = CSE_Context_Check(iCSE) ? estInstanceLocked : estInvalidRefNum;	// >>> #CE_4.0.3 2026-11-21
 				}
 				*CallerRunMode	= iCaller->rtlRunMode;
 			}
@@ -168,6 +171,7 @@ err_InstanceReference:
 			err = LStr_Copy(CallbackVIPath, iCSE->rtlCallbackVIPath);
 			break;
 	}
+
 out:
 	// *****  Return LabVIEW Manager Errors as CSE Execution Status
 	if (err) {

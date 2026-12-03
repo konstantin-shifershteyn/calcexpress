@@ -8,6 +8,11 @@ The script returns zero on success; otherwise, it returns non-zero value to indi
 dbl("Fs");         // sampling frequency
 a1dbl("Signal");   // input waveform
 
+/* Definition of output parameters and their default values */
+dbl("AVE");
+dbl("RMS");
+dbl("F");
+
 if (Fs <= 0) {
   msg = sform("Wrong sampling frequency: %d", Fs);
   goto error;

@@ -32,15 +32,13 @@ MgErr	Opr_Semicolon(	_ScrParserInst	*pi,
 
 	// *** PARSE EXPRESSION STATEMENT
 	// ------------------------------
-	err = CSE_ParseExpression(pi, -1, FALSE, err_f);
+//	err = CSE_ParseExpression(pi, -1, FALSE, err_f);
+	err = CSE_ParseExpression(pi, -1, FALSE, TRUE, err_f);	// >>> #CE_4.0.3 2026-11-27
 	if (err || *err_f)	goto out;
 
-
-	// -------------------------------
-	// ÇÀÂÅÐØÈÒÜ if,else,while,for !!!
-	// -------------------------------
-//	err = kwCompleteTopLevelStatement(pi, *cOff);	// !!!CAN ADD ELEMENT(S) TO pi->iPScr
-
+	// ----------------------------------
+	// *** COMPLETE if,else,while,for !!!
+	// ----------------------------------
 	fCanBeGrouped	= pi->fCanBeGrouped;		// remember status
 
 	if (err = kwCompleteTopLevelStatement_EXP(pi, *cOff))	// !!!CAN ADD ELEMENT(S) TO pi->iPScr

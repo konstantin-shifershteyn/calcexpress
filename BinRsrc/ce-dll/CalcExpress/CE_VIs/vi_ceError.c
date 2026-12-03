@@ -45,10 +45,21 @@ MgErr __cdecl	viCEError(
 err_InstanceReference:
 		// *** IF INVALID INSTANCE REFERENCE ***
 		*err_f	 = LVTRUE;
-		*ErrCode = CE_ERR_INVINSTANCE;
-		if (*cmd == CEErr_CMD_GET)
-			return LStrPrintf(ErrStr, "Invalid CE Instance Reference");
-		return noErr;
+		//*ErrCode = CE_ERR_INVINSTANCE;
+		//if (*cmd == CEErr_CMD_GET)
+		//	return LStrPrintf(ErrStr, "Invalid CE Instance Reference");
+		//return noErr;
+		if (_CEContext_Check(ip)) {				// >>> #CE_4.0.3 2026-11-21
+			*ErrCode = CE_ERR_INSTLOCKED;
+			if (*cmd == CEErr_CMD_GET)
+				err = LStrPrintf(ErrStr, "CE Instance is locked by another VI");
+		}
+		else {
+			*ErrCode = CE_ERR_INVINSTANCE;
+			if (*cmd == CEErr_CMD_GET)
+				err = LStrPrintf(ErrStr, "Invalid CE Instance Reference");
+		}
+		return err;
 	}
 
 	switch(*cmd) {
@@ -65,7 +76,15 @@ err_InstanceReference:
 
 		case CEErr_CMD_ADD :
 			if (*err_f) {
-				err = CE_Error( ip, NULL, ErrStr, NULL );
+				//err = CE_Error( ip, NULL, ErrStr, NULL );
+// >>> #CE_4.0.3 2026-11-27
+				if (*ErrCode == CE_ERR_ABORT)
+					err = CE_Error_AddPure(ip, "Aborted\n%H", ErrStr, NULL);
+				else if (*ErrCode == CE_ERR_MAX_CALL_LEVEL)
+					err = CE_Error_AddPure(ip, "Abnormal stop\n%H", ErrStr, NULL);
+				else
+					err = CE_Error(ip, NULL, ErrStr, NULL);
+// <<< #CE_4.0.3 2026-11-27
 				if (*ErrCode)
 					CE_Error_SetErrCode(ip, *ErrCode, &errf);
 			}

@@ -15,6 +15,7 @@ MgErr	CSE_ParseExpression(
 				_ScrParserInst	*pi,
 				int32			idx,
 				Bool32			fEmptyJump,
+				Bool32			fEnaEmptyExp,	// >>> #CE_4.0.3 2026-11-27
 				LVBoolean		*err_f )
 {
 	iPScrElement			*pe;
@@ -33,6 +34,13 @@ MgErr	CSE_ParseExpression(
 		return	noErr;
 
 	if ( !(pe->expLength) ) {
+// >>> #CE_4.0.3 2026-11-27
+		if (!fEnaEmptyExp) {
+			err = CSE_MakeErrorMessage(pi->iCSE, idx, 0, TRUE, "Expression expected", NULL, NULL);
+			*err_f = LVTRUE;
+		}
+// <<< #CE_4.0.3 2026-11-27
+
 		if (fEmptyJump)	pe->stmType = STMTYPE_JUMP;			// in order to 'return;' can be treated by executor
 		else			pe->stmType = STMTYPE_SRCREFSTUB;	//STMTYPE_SRCREF;
 		return	noErr;

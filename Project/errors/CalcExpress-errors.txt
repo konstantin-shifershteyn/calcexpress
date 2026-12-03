@@ -1,7 +1,7 @@
 <?XML Version="1.0">
 <nidocument>
 <nicomment>
-CalcExpress Toolkit v2.6 error codes.
+CalcExpress Toolkit error codes.
 </nicomment>
 <nierror code="7000">
 Unknown VarMan error.
@@ -95,5 +95,23 @@ CalcExpress: FuncVI not found. A called function is not embedded and respective 
 </nierror>
 <nierror code="7107">
 CalcExpress: Invalid FuncVI. A called FuncVI is invalid or is in invalid state.
+</nierror>
+<nierror code="7108">
+CalcExpress: An operation was not performed because of an input error.
+</nierror>
+<nierror code="7109">
+CalcExpress: Maximum script call chain depth reached (possible infinite recursion).
+</nierror>
+<nierror code="7110">
+CalcExpress instance is locked by another VI for too long.
+</nierror>
+<nierror code="7111">
+CalcExpress instance is busy: another VI is currently evaluating the expression within it.
+</nierror>
+<nierror code="7112">
+CSE instance is locked by another VI for too long.
+</nierror>
+<nierror code="7113">
+CSE instance is busy: another VI is currently executing the script within it.
 </nierror>
 </nidocument>

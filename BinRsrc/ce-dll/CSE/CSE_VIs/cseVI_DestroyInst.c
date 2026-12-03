@@ -24,39 +24,43 @@ MgErr	__cdecl	cseVIDestroyInst(
 	iPScrInstance	*iCSE;
 	MgErr			err = noErr;
 
-	// ***** Convert LVRefNum to CSE Instance Reference (CE 3.0)
-	if ( !(iCSE = (iPScrInstance*)ceref_GetRefData(*pRefNum, &err)) )
-		goto err_InstanceReference;
+	// ### Convert LVRefNum to CSE Instance Reference
+	if ( !(iCSE = (iPScrInstance*)ceref_GetRefData(*pRefNum, &err)) ) {
+		*ExecStatus	= estInvalidRefNum;
+		*Destroyed	= FALSE;
+		return noErr;
+	}
 
-	// ----------------------------------------------
-	// Если контекст зарегистрирован в Resource Store
-	// (т.е. открыт динамически), то разрушить его,
-	// иначе освободить (уменьшить) занимаемую память
-	// ----------------------------------------------
+	// ---------------------------------------------------------
+	// ### Destroy the Instance Context if it is registered in
+	// ### the Resource Store (i.e., it was dynamically opened).
+	// ### Otherwise, clean it up (free memory).
+	// ---------------------------------------------------------
+
 	*Destroyed  = !cerstor(cersCmd_TagRemove, CSE_RESSTOR_OWNER, (size_t*)&iCSE);
 	*ExecStatus = estSuccess;
 
-	// -------------------------
-	// *****  Захватить контекст
-	// -------------------------
+	// ### Lock the Instance Context
+	// -----------------------------
 	if (!CSE_Context_Lock(iCSE)) {
-err_InstanceReference:
-		// *** IF INVALID INSTANCE REFERENCE ***
-		*ExecStatus = estInvalidRefNum;
+		//*ExecStatus = estInvalidRefNum;
+		*ExecStatus = CSE_Context_Check(iCSE) ? estInstanceLocked : estInvalidRefNum;	// >>> #CE_4.0.3 2026-11-21
 		*Destroyed  = FALSE;
 		return noErr;
 	}
 
-	if (*Destroyed)
-			err = CSE_InstDestroy(iCSE);
-	else	err = CSE_InstFreeMem(iCSE);
+	iCSE->runnerID = 0;				// >>> #CE_4.0.3 2026-11-20
 
-	// --------------------------------------------------------------
-	// *****  Освободить контекст (ничего страшного, если уничтожили)
-	// --------------------------------------------------------------
+	if (*Destroyed)
+			err = CSE_InstDestroy(iCSE);	// to destroy
+	else	err = CSE_InstFreeMem(iCSE);	// to free memory
+
+
+	// ### Release the Context (no problem if it has been destroyed)
+	// -------------------------------------------------------------
 	CSE_Context_Unlock(iCSE);
 
-	// *****  Return LabVIEW Manager Errors as CSE Execution Status
+	// ### Return LabVIEW Manager Errors as CSE Execution Status
 	if (err) {
 		*ExecStatus = err;
 	}

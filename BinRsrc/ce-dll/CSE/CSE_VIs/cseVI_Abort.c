@@ -14,16 +14,13 @@
 #include <CSE_AccessContext.h>
 #include <RsrcManager\RsrcManager.h>
 
-
 enum	{
 	actTrigger = 0,
 	actReset,
 	actCheck,
 	actFlip
 };
-
 // =================================================================
-
 MgErr	__cdecl	cseVIAbort(	
 				LVRefNum	*pRefNum,	// iPScrInstancePnt	*iCSE_Hdl,
 				int32		action,
@@ -36,61 +33,46 @@ MgErr	__cdecl	cseVIAbort(
 	if ( *ExecStatus )
 		return noErr;
 
-	// ***** Convert LVRefNum to CSE Instance Reference (CE 3.0)
-	if ( !(iCSE = (iPScrInstance*)ceref_GetRefData(*pRefNum, &err)) )
-		goto err_InstanceReference;
+// >>> #CE_4.0.3 2026-11-22 : revamped code
+	CSE_ASYNCACC_LOCK_SHARED();			// shared lock for async access
 
-	if (action == actTrigger) {
-		// ========================================
-		//  'Trigger Abort' action
-		//	!!! ВЫПОЛНЯЕТСЯ АСИНХРОННО !!!
-		// ========================================
-		if ( ! (iTMP = CSE_Context_Abort(iCSE)) ) {
-err_InstanceReference:
-			// *** IF INVALID INSTANCE REFERENCE ***
+	// ***** Convert LVRefNum to CSE Instance Reference
+	if (!(iCSE = (iPScrInstance*)ceref_GetRefData(*pRefNum, &err))) {
+		*ExecStatus = estInvalidRefNum;
+	}
+	else {
+		if (iCSE->signature != CSE_CONTEXT_SIGNATURE) {
 			*ExecStatus = estInvalidRefNum;
-			*state = LVFALSE;
-			return noErr;
 		}
-		*state = LVTRUE;
-
-		// ***	Set Cancel Trigger in all called CSE instances
-		// ***	It is risky because of no synchronization
-		//	while(iTMP = CSE_Context_Abort(iTMP->rtlCallee)) ;
-
-		// ***	To spread abort signal to all cellers and callees CSE instances
-		// ***	It is risky because of no synchronization
-		for( iTMP = iCSE; iTMP = CSE_Context_Abort(iTMP->rtlCallee); ) ;
-		for( iTMP = iCSE; iTMP = CSE_Context_Abort(iTMP->rtlCaller); ) ;
-
-		return noErr;
+		else {
+			switch(action) {
+			case actTrigger:
+				*state = LVTRUE;
+				// ***	Propagate the abort signal to all caller and callee CSE instances
+				for (iTMP = iCSE; iTMP != NULL; iTMP = iTMP->rtlCallee) {
+					iTMP->CancelTag = TRUE;
+					if (iTMP->pCeCancelTag != NULL)		// set an abort signal in a running CE instance [#CE_4.0.3 2026-11-29]
+						*(iTMP->pCeCancelTag) = TRUE;
+				}
+				for (iTMP = iCSE->rtlCaller; iTMP != NULL; iTMP = iTMP->rtlCaller)
+					iTMP->CancelTag = TRUE;
+				break;
+			case actReset:
+				iCSE->CancelTag = FALSE;
+				*state = LVFALSE;
+				break;
+			case actCheck:
+				*state = iCSE->CancelTag ? LVTRUE : LVFALSE;
+				break;
+			case actFlip:
+				*state = iCSE->CancelTag ? LVTRUE : LVFALSE;
+				iCSE->CancelTag = FALSE;
+				break;
+			}
+		}
 	}
-
-	// ---------------------------------------
-	// ***	Захватить CSE Instance Context
-	// ---------------------------------------
-	if (!CSE_Context_Lock(iCSE)) {
-		*ExecStatus	= estInvalidRefNum;
-		return noErr;
-	}
-
-	switch(action) {
-//		case actTrigger :	iCSE->CancelTag = TRUE;	*state = LVTRUE;
-//					break;
-		case actReset :		iCSE->CancelTag = FALSE;	*state = LVFALSE;
-					break;
-		case actCheck :		*state = (LVBoolean)(iCSE->CancelTag);
-					break;
-		case actFlip :		*state = (LVBoolean)(iCSE->CancelTag);
-					iCSE->CancelTag = FALSE;
-					break;
-	}
-
-//out:
-	// -------------------------------------
-	// ***	Освободить CSE Instance Context
-	// -------------------------------------
-	CSE_Context_UnlockReliable(iCSE);
+	CSE_ASYNCACC_UNLOCK_SHARED();		// unlock
+// <<< #CE_4.0.3 2026-11-22
 
 	return noErr;
 }

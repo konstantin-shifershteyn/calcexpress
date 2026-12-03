@@ -13,6 +13,10 @@
 #include <RsrcManager.h>
 #include <celib\ceMemLib.h>
 
+
+SRWLOCK	CSE_AsyncAcc_SRWLock = SRWLOCK_INIT;	// 'Slim R/W Lock' for asynchronous access to CSE Instance [#CE_4.0.3 2026-11-22]
+
+
 // =================================================================
 // Minimize memory allocated during execution of a single
 // operator (CalcExpress instance), doesn't destroy 'parsed expresssion'
@@ -94,6 +98,9 @@ MgErr	iPScr_ResizeArray( iPScrArrayHdl *ipsa, int32 newSize)
 	MgErr	err = noErr;
 
 	size = iPScrSize(**ipsa);
+
+	if (size == newSize)	// >>> #CE_4.0.3 2026-12-02
+		goto out;
 
 	// ### if new size is less than current size, release discarded items
 	if (newSize < size) {
@@ -202,6 +209,9 @@ out:
 // =================================================================
 MgErr	CSE_InstFreeMem( iPScrInstance *iCSE)
 {
+	iCSE->runnerID = 0;						// >>> #CE_4.0.3 2026-11-20
+	iCSE->fScriptParsed = FALSE;			// >>> #CE_4.0.3 2026-12-02
+
 	LStr_Clear(iCSE->ScriptName);			// ***	Script Name string
 	LStr_Clear(iCSE->Script);				// ***	Source Script string
 	LStr_Clear(iCSE->ErrMsg);				// ***	Error Message
@@ -211,7 +221,8 @@ MgErr	CSE_InstFreeMem( iPScrInstance *iCSE)
 	LStr_Clear(iCSE->rtlSearchPaths);		// ***	Search Paths string
 
 	// ### Array of statements
-	return iPScr_ResizeArray(&(iCSE->iPScr), 0);
+//	return iPScr_ResizeArray(&(iCSE->iPScr), 0);
+	return noErr;							// >>> #CE_4.0.3 2026-12-02
 }
 
 // =================================================================
@@ -222,7 +233,9 @@ MgErr	CSE_InstDestroy( iPScrInstance *iCSE)
 	LVRefNum	refnum;
 	MgErr		err = noErr;
 
-	iCSE->signature = 0;			// *** Reset signature
+	CSE_ASYNCACC_LOCK_EXCLUSIVE();			// exclusively lock any async access to the context [#CE_4.0.3 2026-11-22]
+
+	iCSE->signature = 0;					// *** Reset signature
 
 	LStr_Destroy( iCSE->ScriptName );		// *** Destroy Script Name string
 	LStr_Destroy( iCSE->Script );			// *** Destroy Source Script string
@@ -232,14 +245,16 @@ MgErr	CSE_InstDestroy( iPScrInstance *iCSE)
 	LStr_Destroy( iCSE->rtlScriptPath);		// *** Destroy Script Path string
 	LStr_Destroy( iCSE->rtlSearchPaths);	// *** Destroy Search Paths string
 
-	iPScr_DestroyArray(iCSE);		// *** Destroy Array of Parsed Statements
+	iPScr_DestroyArray(iCSE);				// *** Destroy Array of Parsed Statements
 
-	DSDisposePtr(iCSE);				// *** Destroy Context
+	DSDisposePtr(iCSE);						// *** Destroy Context
 
 	// ### destroy LabVIEW RefNum
 	refnum = ceref_GetRefnum((LVRefNumData)iCSE,  &err);
 	if (refnum)
 		ceref_Destroy(refnum, &err);
+
+	CSE_ASYNCACC_UNLOCK_EXCLUSIVE();		// unlock async access [#CE_4.0.3 2026-11-22]
 
 	return noErr;
 }
@@ -260,7 +275,6 @@ int32	CSE_DestroyAllInstances( )
 		num++;
 		// *****  Lock Instance
 		if (CSE_Context_Lock(iCSE)) {
-//		if (ceRsAcMg_Pnt(cermCmd_LockRsrc, (__cersamg_RsrcHeader*)iCESP, CSE_CONTEXT_SIGNATURE)) {
 
 			// *****  if locked, destroy instance context
 			err = CSE_InstDestroy(iCSE);

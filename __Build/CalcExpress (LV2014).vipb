@@ -1,7 +1,7 @@
-<VI_Package_Builder_Settings Version="2018" Created_Date="2026-10-12 08:35:53" Modified_Date="2026-11-08 14:09:16" Creator="kostya" Comments="" ID="6fcfc6e2b2a354ee7269ece24b95a6a2">
+<VI_Package_Builder_Settings Version="2018" Created_Date="2026-10-12 08:35:53" Modified_Date="2026-12-03 18:36:45" Creator="kostya" Comments="" ID="5016818ed49a1d88d120f2d00f61df3f">
   <Library_General_Settings>
     <Package_File_Name>calcexpress</Package_File_Name>
-    <Library_Version>4.0.1.145</Library_Version>
+    <Library_Version>4.0.3.147</Library_Version>
     <Auto_Increment_Version>false</Auto_Increment_Version>
     <Library_Source_Folder>..\__Deploy\LV 14.0</Library_Source_Folder>
     <Library_Output_Folder>..\__Packaged</Library_Output_Folder>
@@ -14,6 +14,8 @@
     <Product_Name>CalcExpress</Product_Name>
     <Was_Built>true</Was_Built>
     <Target>LabVIEW</Target>
+    <Package_LabVIEW_Save_Version>false</Package_LabVIEW_Save_Version>
+    <LabVIEW_Save_Version/>
   </Library_General_Settings>
   <Advanced_Settings>
     <Package_Dependencies/>
@@ -55,6 +57,21 @@ The complete CalcExpress help manual can be accessed at any time via the &lt;b&g
       <Packager>Konstantin Shifershteyn</Packager>
       <URL>https://github.com/konstantin-shifershteyn/calcexpress</URL>
       <Release_Notes>
+&lt;b&gt;VERSION 4.0.3&lt;/b&gt;
+* Multiple updates to improve the stability and usability of the script engine, including (but not limited to):
+  - Protection against infinite recursive script calls.
+  - Protection against concurrent runs of a script in the same CE/CSE Instance.
+  - Infinite loops and wait functions within a script can now be aborted using the Abort VIs.
+  - Improved indexing of 2D arrays for indices out of dimension bounds.
+* New VIs:
+  - 'CSE - Is Script Running.vi' returns the run status of a script.
+  - 'CSE - Max call chain depth.vi' reads/writes the maximum allowed script call chain depth.
+* Interactive Script Processor (CSE ISP):
+  - General code revamp for the main UI and the Debug dialog.
+  - New 'File &gt;&gt; Recent' and 'File &gt;&gt; Favorites' menus.
+  - New example scripts.
+* New examples.
+
 &lt;b&gt;VERSION 4.0.1&lt;/b&gt;
 * Bug Fix: Resolved an issue where the array subscript operator returned incorrect results when an index was defined as an array.
 * Bug Fix: Resolved an issue where example scripts for the CSE ISP utility referenced an incorrect target VI path.
@@ -73,7 +90,7 @@ KEY UPDATES &amp; NEW FEATURES
 * Variable Manager supports tracking Writer IDs and lifecycle update statistics.
 * Variable Manager has got new variable control VIs and batch read/write VIs.
 * VarMan Spy utility supports name filtering, metric tracking, resizable inspector windows, and automatic UI window property saving.
-* CSE ISP utility supports right-click context-sensitive help for basic syntax elements.
+* CSE ISP utility supports right-click context-sensitive help for basic syntax elements and functions.
 * Engine Core DLL code has been revamped to add new features, improve performance, and fix known issues.
 * Documentation has updated content. It eliminates insecure third-party JavaScript dependencies now.
 * etc.

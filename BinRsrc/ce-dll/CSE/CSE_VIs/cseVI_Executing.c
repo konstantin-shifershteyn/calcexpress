@@ -18,9 +18,9 @@
 #include <CSE.h>
 #include <CSE_AccessContext.h>
 
-// =================================================================
+// #################################################################
 //			TYPE DEFINITIONS
-// =================================================================
+// #################################################################
 
 // ----------------------------------------
 // ===	Type describes execution parameters
@@ -69,12 +69,10 @@ enum {
 	stopPauseToBreath
 };
 
-// =================================================================
-// 		The function tests for breakpoints
-// =================================================================
-Bool32	TestForBreakPoint(
-				int32		StmIndex,
-				_BPArrayHdl	bps )
+// #################################################################
+//	Helper function tests for breakpoints
+// #################################################################
+Bool32	TestForBreakPoint( int32 StmIndex, _BPArrayHdl bps )
 {
 	int32	size, *pnt;
 	if ( size = (*bps)->dimSize )
@@ -84,26 +82,98 @@ Bool32	TestForBreakPoint(
 	return FALSE;
 }
 
-// =================================================================
-//		SCRIPT EXECUTOR (MAIN FUNCTION)
-// =================================================================
-MgErr	__cdecl	cseVIExecute(
-				LVRefNum		*pRefNum,		// iPScrInstancePnt	*iCSE_Hdl,
-				LVRefNum		*pCERefNum,		//_CE_InstancePnt		*CEInstanceRef,
-				int32			*expVCHandle,
-				_ExecParams		*execParams,
-				int32			*expIdx,
-				int32			*expNumOfArgs,
-				LVBoolean		*expFuncVI,
-				float64			*ReturnValue,
-				int32			*ExecStatus,
-				int32			*StatementIndex,
-				int32			*iRunMode_oStopReason,
-				_BPArrayHdl		BreakPoints,
-				LVBoolean		*fFirstStep,
-				LVBoolean		*STOP	)
+// >>> #CE_4.0.3 2026-11-20
+// #################################################################
+//	Callback functions for the LabVIEW CLFN (call lib node)
+// #################################################################
+MgErr	__cdecl	cseVIExecute_Callback_Reserve(InstanceDataPtr* pDllInstanceData)
 {
-	iPScrInstance		*iCSE;
+	*pDllInstanceData = NULL;
+	return noErr;
+}
+// -------------------
+MgErr	__cdecl	cseVIExecute_Callback_Abort(InstanceDataPtr* pDllInstanceData)
+{
+	LVRefNum		CseRefNum;
+	iPScrInstance	*iCSE;
+	MgErr			err = noErr;
+
+	CseRefNum = (LVRefNum)(size_t)*pDllInstanceData;
+
+	CSE_ASYNCACC_LOCK_SHARED();			// shared lock for async access [#CE_4.0.3 2026-11-22]
+
+	// ***** Convert LVRefNum to CSE Instance Reference
+	if ((iCSE = (iPScrInstance*)ceref_GetRefData(CseRefNum, &err)) != NULL) {	// if RefNum is good, pointer should be correct
+		// *** Don't lock the context (run asynchronously)
+		if (iCSE->signature == CSE_CONTEXT_SIGNATURE) {
+			if (iCSE->runnerID == (size_t)pDllInstanceData) {
+				// runner ID holds the value of the Instance Data Pointer of the calling CLFN
+				iCSE->runnerID = 0;
+				iCSE->CancelTag = TRUE;
+			}
+		}
+	}
+	CSE_ASYNCACC_UNLOCK_SHARED();		// unlock [#CE_4.0.3 2026-11-22]
+
+	return err;
+}
+// <<< #CE_4.0.3 2026-11-20
+
+// >>> #CE_4.0.3 2026-11-20
+// #################################################################
+//	This function is called in "CSE - Is Script Running.vi"
+// #################################################################
+MgErr	__cdecl	cseVIGetExecStatus(	LVRefNum* pRefNum, LVBoolean *running)
+{
+	iPScrInstance	*iCSE;
+	MgErr			err = noErr;
+
+	CSE_ASYNCACC_LOCK_SHARED();			// shared lock for async access [#CE_4.0.3 2026-11-22]
+
+	// *** Convert LVRefNum to CSE Instance Reference
+	if ( !(iCSE = (iPScrInstance*)ceref_GetRefData(*pRefNum, NULL))) {
+		*running = LVFALSE;
+		err = CSE_ERR_INVINSTANCE;
+	}
+	else {
+		// *** Don't lock the context (run asynchronously)
+		if (iCSE->signature != CSE_CONTEXT_SIGNATURE) {
+			*running = LVFALSE;
+			err = CSE_ERR_INVINSTANCE;
+		}
+		else {
+			*running = (iCSE->runnerID != 0) ? LVTRUE : LVFALSE;
+		}
+	}
+	CSE_ASYNCACC_UNLOCK_SHARED();		// unlock [#CE_4.0.3 2026-11-22]
+
+	return err;
+}
+// <<< #CE_4.0.3 2026-11-20
+
+
+// #################################################################
+//		SCRIPT EXECUTOR (THE MAIN FUNCTION)
+// #################################################################
+MgErr	__cdecl	cseVIExecute(
+				LVRefNum		*pRefNum,				// in:  CSE Instance Refnum
+				LVRefNum		*pCERefNum,				// out: CE Instance Refnum
+				int32			*expVCHandle,			// in:  VC Handle
+				_ExecParams		*execParams,			// in:  execution params
+				int32			*expIdx,				// i/o: expression: index in ExpArray
+				int32			*expNumOfArgs,			// out: expression: num of operands in a FuncVI call (incl. func name)
+				LVBoolean		*expFuncVI,				// i/o: expression: call a FuncVI
+				float64			*ReturnValue,			// out: return value
+				int32			*ExecStatus,			// i/o:	execution status
+				int32			*StatementIndex,		// i/o: statement index
+				int32			*iRunMode_oStopReason,	// i/o: run mode / stop reason
+				_BPArrayHdl		BreakPoints,			// in:  array of breakpoints
+				LVBoolean		*fFirstStep,			// i/o: the first step flag
+				LVBoolean		*STOP,					// out: stop the calling VI inner loop (does not mean the end of script processing)
+				InstanceDataPtr	*pDllInstanceData		// in:	Instance Data Pointer of the calling CLFN [#CE_4.0.3 2026-11-20]
+				)
+{
+	iPScrInstance		*iCSE;	//, *iTMP;
 	iPScrElement		*pe	= NULL;		// required
 	iPScrElement		*peArrPnt;		// >>> #CE_3.0.5 2026-07-16
 	int32				peArrSize;
@@ -115,8 +185,7 @@ MgErr	__cdecl	cseVIExecute(
 	int32				RepeatCounter;
 	LVBoolean			errf = LVFALSE;
 	MgErr				err	= noErr;
-// -------------------------------------
-
+	int32				i;
 
 	// ---------------------------------
 	// ***	Initialize working variables
@@ -126,34 +195,51 @@ MgErr	__cdecl	cseVIExecute(
 	RepeatCounter	= execParams->pause_cnt;
 
 	// -----------------------
-	// ***	Initialize outputs
+	// ### Initialize outputs
 	// -----------------------
-//	*CEInstanceRef		= NULL;
-	*pCERefNum			= __NotRefNum;
-	*ReturnValue		= 0.0;
-	*expNumOfArgs		= 0;
+//	*CEInstanceRef	= NULL;
+	*pCERefNum		= __NotRefNum;
+	*ReturnValue	= 0.0;
+	*expNumOfArgs	= 0;
 //		!!! FORBIDDEN HERE !!!		*expFuncVI		= LVFALSE;
 	*STOP			= LVFALSE;
 	*iRunMode_oStopReason	= stopActionCompleted;
 
 
-	// ***** Convert LVRefNum to CSE Instance Reference (CE 3.0)
-	if ( !(iCSE = (iPScrInstance*)ceref_GetRefData(*pRefNum, &err)) )
-		goto err_InstanceReference;
-
-	// ---------------------------------------
-	// ***	Захватить CSE Instance Context
-	// ---------------------------------------
-	if (!CSE_Context_Lock(iCSE)) {
-err_InstanceReference:
-		// *** IF INVALID INSTANCE REFERENCE ***
-		*StatementIndex	= -1;
-		*expFuncVI	= LVFALSE;
-		*ExecStatus	= estInvalidRefNum;
-		*STOP		= LVTRUE;
+	// ### Convert LVRefNum to CSE Instance Reference
+	// -----------------------------------------------
+	if ( !(iCSE = (iPScrInstance*)ceref_GetRefData(*pRefNum, &err)) ) {
+		*ExecStatus = estInvalidRefNum;
+exit_hard_err:
+		*StatementIndex = -1;
+		*expFuncVI = LVFALSE;
+		*STOP = LVTRUE;
 		return noErr;
 	}
-	peArrSize = iPScrSize(*(iCSE->iPScr));	// кол-во statements
+	// ---------------------------------------
+	// ### Lock CSE Instance Context
+	// ---------------------------------------
+	if (!CSE_Context_Lock(iCSE)) {
+		*ExecStatus = CSE_Context_Check(iCSE) ? estInstanceLocked : estInvalidRefNum;	// >>> #CE_4.0.3 2026-11-21
+		goto exit_hard_err;
+	}
+	peArrSize = iPScrSize(*(iCSE->iPScr));	// number of statements
+
+// >>> #CE_4.0.3 2026-11-20
+	// ------------------------------------------
+	// ### Check if the CSE Instance is currently in use
+	// ### (another VI/CLFN instance might be running the script within it at the moment)
+	// ------------------------------------------
+	if (iCSE->runnerID != (size_t)pDllInstanceData) {
+		if (iCSE->runnerID != 0) {
+			CSE_Context_UnlockReliable(iCSE);
+			*ExecStatus = estInstanceRunning;
+			goto exit_hard_err;
+		}
+		iCSE->runnerID = (size_t)pDllInstanceData;					// runner ID is the value of the Instance Data Pointer of the calling CLFN
+		*pDllInstanceData = (InstanceDataPtr*)(size_t)(*pRefNum);	// save LV RefNum of CSE Instance to be used in the Abort callback function
+	}
+// <<< #CE_4.0.3 2026-11-20
 
 	// ************************
 	iCSE->rtlRunMode = RunMode;
@@ -171,7 +257,7 @@ err_InstanceReference:
 	// ***	Exit if error occurred during call of FuncVI
 	// -------------------------------------------------
 	if (*ExecStatus != estSuccess) {
-		// ***	pe is NULL, it will be validated later if required
+		// ***	'pe' is NULL, it will be validated later if required
 		goto out;
 	}
 
@@ -180,6 +266,7 @@ err_InstanceReference:
 	// =================================================
 	if (*fFirstStep && !(*StatementIndex) && !(*expIdx)) {
 		iCSE->CancelTag	= FALSE;	// Cancel trigger
+		iCSE->pCeCancelTag = NULL;	// >>> #CE_4.0.3 2026-11-29
 		// ***	Error info
 		iCSE->ErrCode	= estSuccess;
 		iCSE->ErrIndex	= -1;
@@ -187,7 +274,7 @@ err_InstanceReference:
 	}
 
 	// ----------------------------------------
-	// ***  Подготовить параметры для CE Kernel
+	// ***  Prepare parameters for CE Evaluator
 	// ----------------------------------------
 	ParEval.SetInPars	= TRUE;
 	ParEval.in_VCHandle	= *expVCHandle;
@@ -199,25 +286,27 @@ err_InstanceReference:
 	// ***	Validate StmIndex !!!
 	// ----------------------------------------
 	if ((StmIndex < 0) || (StmIndex >= peArrSize)) {
-		// ***	pe equals NULL here, it will be validated later if required
+		// ***	'pe' is NULL here, it will be validated later if required
 		goto EndOfScript;
 	}
 
 	peArrPnt = iPScrBuff(*(iCSE->iPScr));	// >>> #CE_3.0.5 2026-07-16
 
-	// ------------------------------------------------------
-	// ###	Resume evaluating expression after call of FuncVI
-	// ------------------------------------------------------
+	// ---------------------------------------------------------
+	// ### Resume evaluating expression after calliing a FuncVI
+	// ---------------------------------------------------------
 	if (*expFuncVI) {
 		pe = &peArrPnt[StmIndex];			// >>> #CE_3.0.5 2026-07-16
-		*expFuncVI = LVFALSE;	// ??? does not required
+		*expFuncVI = LVFALSE;	// ??? is not required
 		goto	EvalExpression;
 	}
 
 start:
+	iCSE->pCeCancelTag = NULL;	// >>> #CE_4.0.3 2026-11-29
 	// ======================================================
 	// ###	FIND EXECUTABLE STATEMENT
 	// ======================================================
+	i = peArrSize;		// >>> #CE_4.0.3 2026-11-23
 	while ((StmIndex >= 0) && (StmIndex < peArrSize)) {
 		pe = &peArrPnt[StmIndex];			// >>> #CE_3.0.5 2026-07-16
 
@@ -226,10 +315,16 @@ start:
 				goto ExecStatement;
 		}
 		else {
-			if (pe->stmType <= STMTYPE_SRCREF)
+//			if (pe->stmType <= STMTYPE_SRCREF)
+			if (pe->stmType <= STMTYPE_JUMPSTUB)
 				goto ExecStatement;
 		}
 		StmIndex = pe->jumpIndex;
+// >>> #CE_4.0.3 2026-11-23
+		if (--i <= 0) {				// stub for infinite loops
+			goto ExecStatement;
+		}
+// <<< #CE_4.0.3 2026-11-23
 	}
 EndOfScript:
 	StmIndex	= -1;
@@ -304,7 +399,7 @@ ExecStatement:
 		}
 	}
 	// ---------------------------------
-	// ###  Test for the 'Cancel' signal
+	// ### Test for the 'Cancel' signal
 	// ---------------------------------
 	if (iCSE->CancelTag) {
 ScriptAborted:
@@ -313,18 +408,18 @@ ScriptAborted:
 		goto out;
 	}
 	// ---------------------------------
-	// ###	Test the 'Repeat' counter
+	// ### Test the 'Repeat' counter
 	// ---------------------------------
 	if (--RepeatCounter < 0) {
 		if (RunMode)			// if debugging mode
-			*STOP = LVTRUE;		// stop in order to call Callback VI
+			*STOP = LVTRUE;		// stop to call a Callback VI
 		*iRunMode_oStopReason = stopPauseToBreath;
 		goto out;
 	}
 
 	// -------------------------------------------------------------
-	// ###	Perform a STMTYPE_JUMP statement:
-	// ###	break, continue, goto, return; ('return' w/o expression)
+	// ### Perform a STMTYPE_JUMP statement:
+	// ### break, continue, goto, return; ('return' w/o expression)
 	// -------------------------------------------------------------
 	if (pe->stmType != STMTYPE_EXPRESS) {
 		StmIndex = pe->jumpIndex;
@@ -339,11 +434,18 @@ EvalExpression:
 	pe->ip->procPars.autoVar= ParEval.in_AutoVar ? BitTRUE : BitFALSE;
 	pe->ip->procPars.en_cpx	= ParEval.in_EnaCpx  ? BitTRUE : BitFALSE;
 	pe->ip->writerID		= iCSE->writerID;		// >>> #CE_3.0.7 2026-07-25
+	pe->ip->runnerID		= iCSE->runnerID;		// >>> #CE_4.0.3 2026-11-20
+	iCSE->pCeCancelTag		= &(pe->ip->CancelTag);	// >>> #CE_4.0.3 2026-11-29
 	err = CEKernel_Evaluator(pe->ip, &ParEval, &errf);
+//	pe->ip->runnerID		= 0;					// >>> #CE_4.0.3 2026-11-20
 	if (err || errf) {
-		*ExecStatus	= estRuntimeError;
+//		*ExecStatus = estRuntimeError;
+		*ExecStatus = pe->ip->ErrCode;				// >>> #CE_4.0.3 2026-11-25
 		goto out;
 	}
+	if (iCSE->CancelTag)							// >>> #CE_4.0.3 2026-11-28
+		goto ScriptAborted;
+
 	iCSE->writerID = pe->ip->writerID;				// >>> #CE_3.0.7 2026-07-25
 
 	// ***	assign and check a flag of FuncVI call
@@ -352,21 +454,19 @@ EvalExpression:
 		// ***	Evaluation of expression is not completed
 		// ***	it is required to call a FuncVI function
 		// ----------------------------------------------
-//		*CEInstanceRef	= pe->ip;		// CE Instance Context Reference
 		*pCERefNum		= ceref_GetRefnum((LVRefNumData)(pe->ip), NULL);	
 		*expIdx			= ParEval.io_ExpIndex;
 		*expNumOfArgs	= ParEval.out_NumOfFuncArgs;
-//		*expFuncVI		= LVTRUE;
 		goto out;
 	}
 	// ***	expression was evaluated completely
+	iCSE->pCeCancelTag	= NULL;		// >>> #CE_4.0.3 2026-11-29
 	ParEval.io_ExpIndex	= 0;		// index within expression for next CE call
 
 	// *** if it is just an expression-statement
 	if (pe->jumpAction == JA_JUMP) {
 		StmIndex = pe->jumpIndex;
 		goto	start;
-//		goto	EndOfStat;
 	}
 
 	// ### come here for the 'return' and conditional jumps
@@ -403,17 +503,12 @@ EvalExpression:
 			StmIndex = pe->jumpIndex;
 	}
 	goto start;
-//EndOfStat:
-//	ParEval.io_ExpIndex	= 0;		// index within expression
-//	*expFuncVI		= LVFALSE;	// flag of FuncVI call
-//	goto start;
 
 
-out:
 	// ======================================================
 	// ***	EXIT (with keeping error info, if any)
 	// ======================================================
-
+out:
 	if (err) {
 		// ***	return LabVIEW Manager Errors as CSE Execution Status
 		*ExecStatus = err;
@@ -422,15 +517,17 @@ out:
 	iCSE->ErrCode	= *ExecStatus;
 	switch(*ExecStatus) {
 
-		case	estSuccess :
+		case estSuccess :
 				iCSE->ErrIndex	= -1;
 				break;
 
-		case	estRuntimeError :
-		case	CE_ERR_FUNCVI_NOTFOUND :
-		case	CE_ERR_FUNCVI_INVALID :
+		case estCancelled:				// >>> #CE_4.0.3 2026-11-26
+		case estRuntimeError :
+		case CE_ERR_FUNCVI_NOTFOUND :
+		case CE_ERR_FUNCVI_INVALID :
+		case CE_ERR_MAX_CALL_LEVEL :	// >>> #CE_4.0.3 2026-11-25
 				iCSE->ErrIndex	= StmIndex;
-				// ***	pe can be NULL if error was passed from outside
+				// ***	'pe' can be NULL if the error came from outside
 				if (!pe) {
 					if ((StmIndex < 0) || (StmIndex >= peArrSize)) {
 						err = CSE_MakeErrorMessage(iCSE, iCSE->ErrIndex, 0, TRUE,
@@ -440,19 +537,24 @@ out:
 					}
 					pe = iPScrEPnt(*(iCSE->iPScr), StmIndex);
 				}
-				err = CSE_MakeErrorMessage(iCSE, iCSE->ErrIndex, 0, TRUE, "%H", pe->ip->ErrMsg, NULL);
+				//err = CSE_MakeErrorMessage(iCSE, iCSE->ErrIndex, 0, TRUE, "%H", pe->ip->ErrMsg, NULL);
+// >>> #CE_4.0.3 2026-11-26
+				if (*ExecStatus == estCancelled) {
+					if (pe->ip == NULL)
+						err = CSE_MakeErrorMessage(iCSE, iCSE->ErrIndex, estCancelled, TRUE, "", NULL, NULL);
+					else
+						err = CSE_MakeErrorMessage(iCSE, iCSE->ErrIndex, LStrLen(*(pe->ip->ErrMsg)) ? 0 : estCancelled, TRUE, "%H", pe->ip->ErrMsg, NULL);
+				}
+				else {
+					err = CSE_MakeErrorMessage(iCSE, iCSE->ErrIndex, 0, TRUE, "%H", pe->ip->ErrMsg, NULL);
+				}
+// <<< #CE_4.0.3 2026-11-26
 				StmIndex = -1;
 				break;
 
-		case	estCancelled :
-				iCSE->ErrIndex	= StmIndex;
-				// ***	pe is not used here
-				err = CSE_MakeErrorMessage(iCSE, iCSE->ErrIndex, estCancelled, TRUE, "", NULL, NULL);
+		case estNormalTermination :
+		default:
 				StmIndex = -1;
-				break;
-
-		case	estNormalTermination :
-		default:	StmIndex = -1;
 				break;
 	}
 
@@ -464,9 +566,16 @@ out:
 		*STOP	= LVTRUE;
 	}
 
-	// ------------------------------------
-	// ***	Освободить CSE Instance Context
-	// ------------------------------------
+// >>> #CE_4.0.3 2026-11-20
+	if (*STOP && (*StatementIndex < 0)) {
+		// ### mark the context as unbusy
+		iCSE->runnerID = 0;
+	}
+// <<< #CE_4.0.3 2026-11-20
+
+	// --------------------------------
+	// ### Release CSE Instance Context
+	// --------------------------------
 	CSE_Context_UnlockReliable(iCSE);
 
 	return err;

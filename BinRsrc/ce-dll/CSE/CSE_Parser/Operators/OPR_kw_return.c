@@ -38,14 +38,14 @@ MgErr	Opr_return(	_ScrParserInst	*pi,
 
 
 	// ------------------------------------------------
-	// создать выход по return;
+	// create the script exit by 'return'
 	// ------------------------------------------------
 	pe = iPScrArray_GetPnt(pi, -1);
 	pe->jumpAction	= JA_STOP;
 	pe->jumpIndex	= 0x7FFFFFFF;	// pe->jumpIndex	= -1;
 
 	// ----------------------------------
-	// —охранить выражение после 'return'
+	// Save the expression following 'return'
 	// ----------------------------------
 	err = SaveReturnExp(pi, cOff, err_f);
 	if (err || *err_f)  goto out;
@@ -56,13 +56,14 @@ MgErr	Opr_return(	_ScrParserInst	*pi,
 	// *** PARSE EXPRESSION STATEMENT
 	// *** after SaveReturnExp() and before kwCompleting() !!!
 	// ----------------------------------
-	err = CSE_ParseExpression(pi, -1, TRUE, err_f);
+//	err = CSE_ParseExpression(pi, -1, TRUE, err_f);
+	err = CSE_ParseExpression(pi, -1, TRUE, TRUE, err_f);	// >>> #CE_4.0.3 2026-11-27
 	if (err || *err_f)	goto out;
 
 
-	// -------------------------------
-	// «ј¬≈–Ў»“№ if,else,while,for !!!
-	// -------------------------------
+	// ----------------------------------
+	// *** COMPLETE if,else,while,for !!!
+	// ----------------------------------
 	err = kwCompleteTopLevelStatement(pi, *cOff);	// !!!CAN ADD ELEMENT(S) TO pi->iPScr
 
 out:
