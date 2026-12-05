@@ -1,0 +1,7 @@
+// both 'abort' FastFunc and FuncVI must terminate CSE script execution with error 7104
+
+if (CallLevel() < 5)    // CallLevel() function returns the nesting level of the script in its call chain
+    EXEC(ScriptPath()); //recursive call
+else
+    ABORT();    // abort entire scripts call chain
+

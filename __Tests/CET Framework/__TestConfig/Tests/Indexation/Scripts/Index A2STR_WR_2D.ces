@@ -1,0 +1,61 @@
+
+
+// ===  TEST SCRIPT  ===
+a2str("array",
+  matrix(
+    vector("00", "01", "02", "03", "04", "05"),
+    vector("10", "11", "12", "13", "14", "15"),
+    vector("20", "21", "22", "23", "24", "25"),
+    vector("30", "31", "32", "33", "34", "35"),
+    vector("40", "41", "42", "43", "44", "45"),
+    vector("50", "51", "52", "53", "54", "55")
+  )
+);
+dbl  ("iRow1" , 2);
+dbl  ("iRow2" , 3);
+dbl  ("iCol1" , 1);
+dbl  ("iCol2" , 4);
+a1dbl("idxs1" , vector(1,2,3));
+a1dbl("idxs2" , vector(0,2,4));
+//--
+str  ("val_0d", "-100");
+a1str("val_1d", vector("-1","-2","-3"));
+a2str("val_2d", matrix(
+                  vector("-10","-11","-12","-14"),
+                  vector("-20","-21","-22","-24"),
+                  vector("-30","-31","-32","-34")
+                )
+);
+
+// =====================
+
+// ### write 2D subset with index ranges and index arrays ###
+wr_iaia_0d  = array;
+wr_iaia_0d[idxs1 , idxs2] = val_0d;             //probe(wr_iaia_0d, "wr_iaia_0d");
+wr_iaia_1d  = array;
+wr_iaia_1d[idxs1 , idxs2] = val_1d;             //probe(wr_iaia_1d, "wr_iaia_1d");
+wr_iaia_2d  = array;
+wr_iaia_2d[idxs1 , idxs2] = val_2d;             //probe(wr_iaia_2d, "wr_iaia_2d");
+//---
+wr_iair_0d  = array;
+wr_iair_0d[idxs1 , iCol1:iCol2] = val_0d;       //probe(wr_iair_0d, "wr_iair_0d");
+wr_iair_1d  = array;
+wr_iair_1d[idxs1 , iCol1:iCol2] = val_1d;       //probe(wr_iair_1d, "wr_iair_1d");
+wr_iair_2d  = array;
+wr_iair_2d[idxs1 , iCol1:iCol2] = val_2d;       //probe(wr_iair_2d, "wr_iair_2d");
+//---
+wr_iria_0d  = array;
+wr_iria_0d[iRow1:iRow2 , idxs2] = val_0d;       //probe(wr_iria_0d, "wr_iria_0d");
+wr_iria_1d  = array;
+wr_iria_1d[iRow1:iRow2 , idxs2] = val_1d;       //probe(wr_iria_1d, "wr_iria_1d");
+wr_iria_2d  = array;
+wr_iria_2d[iRow1:iRow2 , idxs2] = val_2d;       //probe(wr_iria_2d, "wr_iria_2d");
+//---
+wr_irir_0d  = array;
+wr_irir_0d[iRow1:iRow2 , iCol1:iCol2] = val_0d; //probe(wr_irir_0d, "wr_irir_0d");
+wr_irir_1d  = array;
+wr_irir_1d[iRow1:iRow2 , iCol1:iCol2] = val_1d; //probe(wr_irir_1d, "wr_irir_1d");
+wr_irir_2d  = array;
+wr_irir_2d[iRow1:iRow2 , iCol1:iCol2] = val_2d; //probe(wr_irir_2d, "wr_irir_2d");
+
+return 0;

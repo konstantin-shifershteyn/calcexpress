@@ -1,0 +1,46 @@
+
+
+// ===  TEST SCRIPT  ===
+a2dbl("array",
+  matrix(
+    vector(0.0, 0.1, 0.2, 0.3, 0.4, 0.5),
+    vector(1.0, 1.1, 1.2, 1.3, 1.4, 1.5),
+    vector(2.0, 2.1, 2.2, 2.3, 2.4, 2.5),
+    vector(3.0, 3.1, 3.2, 3.3, 3.4, 3.5),
+    vector(4.0, 4.1, 4.2, 4.3, 4.4, 4.5),
+    vector(5.0, 5.1, 5.2, 5.3, 5.4, 5.5)
+  )
+);
+dbl  ("iRow" , 2);
+dbl  ("iCol" , 1);
+dbl  ("nRows", 3);
+dbl  ("nCols", 4);
+dbl  ("Cnt"  , 1);
+dbl  ("val"  , -10);
+a1dbl("vect" , vector(-1,-2,-3));
+// ============
+
+submtx_1 = submtx(array, iRow, nRows);              // probe(submtx_1, "submtx_1");
+submtx_n = submtx(array, iRow, nRows, iCol, nCols); // probe(submtx_n, "submtx_n");
+
+resized     = resize2d(array, nRows, nCols);        // probe(resized, "resized");
+transposed  = transp(array);                        // probe(transp, "transp");
+
+rev_cols = rever2c(array);                          // probe(rev_cols, "rev_cols");
+rev_rows = rever2r(array);                          // probe(rev_rows, "rev_rows");
+
+rot_cols = rotate2c(array, Cnt);                    // probe(rot_cols, "rot_cols");
+rot_rows = rotate2r(array, Cnt);                    // probe(rot_rows, "rot_rows");
+
+diag_1_d = matrixd(val, nRows);                     // probe(diag_1_d, "diag_1_d");
+diag_1_c = matrixd(val, nRows, 1);                  // probe(diag_1_c, "diag_1_c");
+
+diag_n_d = matrixdv(vect);                          // probe(diag_n_d, "diag_n_d");
+diag_n_c = matrixdv(vect, 1);                       // probe(diag_n_c, "diag_n_c");
+
+newmtx_1 = matrixn(val, nRows, nCols);              // probe(newmtx_1, "newmtx_1");
+newmtx_n = matrixnv(vect, nRows);                   // probe(newmtx_n, "newmtx_n");
+
+vec2mtx  = vec2mtx(vect, nRows, nCols);             // probe(vec2mtx, "vec2mtx");
+      
+return 0;

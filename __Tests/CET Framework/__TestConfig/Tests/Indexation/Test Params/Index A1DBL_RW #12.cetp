@@ -1,0 +1,76 @@
+<TestParams>
+    Reject_Test_Config  = FALSE                             ; TRUE/FALSE (or empty). If TRUE, this TestParams configuration is removed from script (if present)
+    ; --------------------------------------------------
+    ; *** test steps    = first     | middle    | last      ; any can be omitted, the last defined is applied to the rest
+    Return_Value        = 0                                 ; don't check if any empty or NOP. Otherwise, a value (numeric expression) to compare for equality
+    Return_Tolerance    = EPSILON                           ; the value (numeric expression) of tolerance (0 if empty or NOP) 
+    ;Return_Value       = 0         | NOP       | 2*PI      ; don't check if any empty or NOP. Otherwise, a value (numeric expression) to compare for equality
+    ;Return_Tolerance   = EPSILON   | 0         | 2*EPSILON ; the value (numeric expression) of tolerance (0 if empty or NOP) 
+    ; --------------------------------------------------
+    
+    <DataProvider>
+        RunOrder    = PRE-SCRIPT    ; the Data Provider is handled BEFORE a script execution
+        ActiveSteps = ALL           ; list of 'first', 'middle', and 'last' separated by commas. Alternatively: NOP (or empty) or ALL 
+        
+    ; >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+    ; *** The common format for operation definitions:
+    ; *** Operation = Oper Type     | VI Control Label  |  VM Variable Name | Toperance     | Value
+
+    ; *** Operation: Assign a constant value to a VM Variable (or create)
+    ; *** It executes _BEFORE_ the data provider VI starts
+        Operation   = ConstToVar    |                   | "array"           |               | {100,101,102,103,104,105,106,107,108,109}
+        Operation   = ConstToVar    |                   | "idx"             |               | 3                 ; index:                in bounds
+        Operation   = ConstToVar    |                   | "low"             |               | 2                 ; 1-st in idx-range:    in bounds
+        Operation   = ConstToVar    |                   | "top"             |               | 8                 ; 2-nd in idx-range:    in bounds
+        Operation   = ConstToVar    |                   | "idxs"            |               | { 0, 2, 4, 6, 8}  ; index-array:          all in bounds
+        Operation   = ConstToVar    |                   | "val"             |               | -10               ; scalar value
+        Operation   = ConstToVar    |                   | "vals"            |               | {                 ; array value:          empty array
+    ; <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
+    </DataProvider>
+
+    ; #################################################
+    <DataProvider>
+        RunOrder    = POST-SCRIPT    ; the Data Provider is handled AFTER a script execution
+        ActiveSteps = ALL           ; list of 'first', 'middle', and 'last' separated by commas. Alternatively: NOP (or empty) or ALL 
+        
+        ;=================================================================
+        VI_Path     = "Data Providers/DataProvider - Index A1VAR.vi"
+        ;=================================================================
+        SetDefault  = TRUE          ; reset all the VI Controls to default value 
+        Run_VI      = TRUE          ; execute the VI
+        Run_TMO     = 1000          ; timeout to wait for completion of the VI, ms
+
+    ; >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+    ; *** The common format for operation definitions:
+    ; *** Operation = Oper Type     | VI Control Label  |  VM Variable Name | Toperance     | Value
+
+    ; *** Operation: Copy a VM Variable value to a VI Control
+    ; *** It executes _BEFORE_ the data provider VI starts
+        Operation   = VarToCtrl     | "ARRAY"           | "array"           |               |                   ; source array
+        Operation   = VarToCtrl     | "Index"           | "idx"             |               |                   ; index scalar
+        Operation   = VarToCtrl     | "Low Index"       | "low"             |               |                   ; low index
+        Operation   = VarToCtrl     | "Top Index"       | "top"             |               |                   ; top index
+        Operation   = VarToCtrl     | "Indexes"         | "idxs"            |               |                   ; index array
+        Operation   = VarToCtrl     | "VAL"             | "val"             |               |                   ; value scalar
+        Operation   = VarToCtrl     | "VALS"            | "vals"            |               |                   ; value array
+
+    ; *** Operation: Compare a VM Variable value with a VI Control value
+    ; *** It executes _AFTER_ the data provider VI executed
+    ; !!! This operation affects test pass !!!
+        Operation   = CmpVarCtrl    | "Element"         | "rd_element"      | 0             |
+        Operation   = CmpVarCtrl    | "RD_LOW_TOP"      | "rd_low_top"      | 0             |
+        Operation   = CmpVarCtrl    | "RD_TOP_LOW"      | "rd_top_low"      | 0             |
+        Operation   = CmpVarCtrl    | "RD_IDXS_1"       | "rd_idxs_1"       | 0             |
+        Operation   = CmpVarCtrl    | "RD_IDXS_2"       | "rd_idxs_2"       | 0             |
+        Operation   = CmpVarCtrl    | "RD_IDXS_3"       | "rd_idxs_3"       | 0             |
+        Operation   = CmpVarCtrl    | "WR_ARRAY"        | "wr_array"        | 0             |
+        Operation   = CmpVarCtrl    | "WR_LOW_TOP_1"    | "wr_low_top_1"    | 0             |
+        Operation   = CmpVarCtrl    | "WR_LOW_TOP_N"    | "wr_low_top_n"    | 0             |
+        Operation   = CmpVarCtrl    | "WR_TOP_LOW_1"    | "wr_top_low_1"    | 0             |
+        Operation   = CmpVarCtrl    | "WR_TOP_LOW_N"    | "wr_top_low_n"    | 0             |
+        Operation   = CmpVarCtrl    | "WR_IDXARR_1"     | "wr_idxarr_1"     | 0             |
+        Operation   = CmpVarCtrl    | "WR_IDXARR_N"     | "wr_idxarr_n"     | 0             |
+    ; <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
+    </DataProvider>
+
+</TestParams>

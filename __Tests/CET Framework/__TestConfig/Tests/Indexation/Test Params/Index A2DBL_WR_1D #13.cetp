@@ -1,0 +1,88 @@
+<TestParams>
+    Reject_Test_Config  = FALSE                             ; TRUE/FALSE (or empty). If TRUE, this TestParams configuration is removed from script (if present)
+    ; --------------------------------------------------
+    ; *** test steps    = first     | middle    | last      ; any can be omitted, the last defined is applied to the rest
+    Return_Value        = 0                                 ; don't check if any empty or NOP. Otherwise, a value (numeric expression) to compare for equality
+    Return_Tolerance    = 0                                 ; the value (numeric expression) of tolerance (0 if empty or NOP) 
+    ; --------------------------------------------------
+    
+    <DataProvider>
+        RunOrder    = PRE-SCRIPT    ; the Data Provider is handled BEFORE a script execution
+        ActiveSteps = ALL           ; list of 'first', 'middle', and 'last' separated by commas. Alternatively: NOP (or empty) or ALL 
+        
+    ; >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+    ; *** The common format for operation definitions:
+    ; *** Operation = Oper Type     | VI Control Label  |  VM Variable Name | Toperance     | Value
+
+    ; *** Operation: Assign a constant value to a VM Variable (or create)
+    ; *** It executes _BEFORE_ the data provider VI starts
+        Operation   = ConstToVar    |                   | "array"           |               | { {0,1,2,3,4,5},{10,11,12,13,14,15},{20,21,22,23,24,25},{30,31,32,33,34,35},{40,41,42,43,44,45} }
+        Operation   = ConstToVar    |                   | "iRow"            |               | 2             ; row index:            in bounds
+        Operation   = ConstToVar    |                   | "iCol"            |               | 3             ; column index:         in bounds
+        Operation   = ConstToVar    |                   | "idx1"            |               | 2             ; 1-st in idx-range:    in bounds
+        Operation   = ConstToVar    |                   | "idx2"            |               | 4             ; 2-nd in idx-range:    in bounds
+        Operation   = ConstToVar    |                   | "idxs1"           |               | { 1, 2, 3}    ; 1-st index-array:     all in bounds
+        Operation   = ConstToVar    |                   | "idxs2"           |               | { 5, 3, 1}    ; 2-nd index-array:     all in bounds
+        Operation   = ConstToVar    |                   | "val"             |               | -10           ; scalar value
+        Operation   = ConstToVar    |                   | "vals"            |               | {             ; array value:          empty 1D array of DBL
+    ; <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
+    </DataProvider>
+
+    ; #################################################
+    <DataProvider>
+        RunOrder    = POST-SCRIPT    ; the Data Provider is handled AFTER a script execution
+        ActiveSteps = ALL           ; list of 'first', 'middle', and 'last' separated by commas. Alternatively: NOP (or empty) or ALL 
+        
+        ;=================================================================
+        VI_Path     = "Data Providers/DataProvider - Index A2VAR_WR_1D.vi"
+        ;=================================================================
+        SetDefault  = TRUE          ; reset all the VI Controls to default value 
+        Run_VI      = TRUE          ; execute the VI
+        Run_TMO     = 1000          ; timeout to wait for completion of the VI, ms
+
+    ; >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+    ; *** The common format for operation definitions:
+    ; *** Operation = Oper Type     | VI Control Label  |  VM Variable Name | Toperance     | Value
+
+    ; *** Operation: Copy a VM Variable value to a VI Control
+    ; *** It executes _BEFORE_ the data provider VI starts
+        Operation   = VarToCtrl     | "ARRAY"           | "array"           |               |                   ; source array
+        Operation   = VarToCtrl     | "Index Row"       | "iRow"            |               |                   ; row index
+        Operation   = VarToCtrl     | "Index Col"       | "iCol"            |               |                   ; column index
+        Operation   = VarToCtrl     | "Index 1"         | "idx1"            |               |                   ; index 1
+        Operation   = VarToCtrl     | "Index 2"         | "idx2"            |               |                   ; index 2
+        Operation   = VarToCtrl     | "Indexes 1"       | "idxs1"           |               |                   ; index array
+        Operation   = VarToCtrl     | "Indexes 2"       | "idxs2"           |               |                   ; index array
+        Operation   = VarToCtrl     | "VAL"             | "val"             |               |                   ; value scalar
+        Operation   = VarToCtrl     | "VALS"            | "vals"            |               |                   ; value 1D array
+
+    ; *** Operation: Compare a VM Variable value with a VI Control value
+    ; *** It executes _AFTER_ the data provider VI executed
+    ; !!! This operation affects test pass !!!
+        Operation   = CmpVarCtrl    | "WR_ARR"          | "wr_element"      | 0             |
+        Operation   = CmpVarCtrl    | "WR_ROW_1"        | "wr_row_1"        | 0             |
+        Operation   = CmpVarCtrl    | "WR_ROW_N"        | "wr_row_n"        | 0             |
+        Operation   = CmpVarCtrl    | "WR_RSUB_1"       | "wr_rsub_1"       | 0             |
+        Operation   = CmpVarCtrl    | "WR_RSUB_N"       | "wr_rsub_n"       | 0             |
+        Operation   = CmpVarCtrl    | "WR_RELS_1"       | "wr_rels_1"       | 0             |
+        Operation   = CmpVarCtrl    | "WR_RELS_N"       | "wr_rels_n"       | 0             |
+
+        Operation   = CmpVarCtrl    | "WR_COL_1"        | "wr_col_1"        | 0             |
+        Operation   = CmpVarCtrl    | "WR_COL_N"        | "wr_col_n"        | 0             |
+        Operation   = CmpVarCtrl    | "WR_CSUB_1"       | "wr_csub_1"       | 0             |
+        Operation   = CmpVarCtrl    | "WR_CSUB_N"       | "wr_csub_n"       | 0             |
+        Operation   = CmpVarCtrl    | "WR_CELS_1"       | "wr_cels_1"       | 0             |
+        Operation   = CmpVarCtrl    | "WR_CELS_N"       | "wr_cels_n"       | 0             |
+
+        Operation   = CmpVarCtrl    | "WR_IAIA_1"       | "wr_iaia_1"       | 0             |
+        Operation   = CmpVarCtrl    | "WR_IAIA_N"       | "wr_iaia_n"       | 0             |
+        Operation   = CmpVarCtrl    | "WR_IAIR_1"       | "wr_iair_1"       | 0             |
+        Operation   = CmpVarCtrl    | "WR_IAIR_N"       | "wr_iair_n"       | 0             |
+        Operation   = CmpVarCtrl    | "WR_IRIA_1"       | "wr_iria_1"       | 0             |
+        Operation   = CmpVarCtrl    | "WR_IRIA_N"       | "wr_iria_n"       | 0             |
+        Operation   = CmpVarCtrl    | "WR_IRIR_1"       | "wr_irir_1"       | 0             |
+        Operation   = CmpVarCtrl    | "WR_IRIR_N"       | "wr_irir_n"       | 0             |
+    ; <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
+    </DataProvider>
+
+</TestParams>

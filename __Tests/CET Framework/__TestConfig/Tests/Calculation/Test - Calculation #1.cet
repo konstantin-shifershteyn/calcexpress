@@ -1,0 +1,52 @@
+<Test>
+name            = "Test type #1"
+comments        = "test..."
+VC_Name         =       ; keywords: %name%, %random%
+</Test>
+
+<Sequence>
+;---------
+name            = Test sequence #1
+comments        = test sequence...
+RunSteps        = 3
+RunOrder        = StepsInFile                           ; StepsInFile, FilesInStep
+;RunOrder       = FilesInStep                           ; StepsInFile, FilesInStep
+VC_Name         =       ; *** random VC name if not defined
+
+; *** run steps:
+;step category  = first     | middle    | last
+;               = ----------------------------
+VC_Open         = Create    | Create    | Create        ; NOP, Create, ByName
+VC_Close        = Close     | Close     | Close         ; NOP, Close, Clear
+CSE_Parse       = Dynamic   | Static    | NOP           ; NOP, Static, Dynamic
+CSE_Exec        = Instance  | Instance  | InPlace       ; NOP, Instance, InPlace, InPlaceL
+CSE_Close       = Close     | NOP       | NOP           ; NOP, Close
+CSE_ExecTmo     = 1000      | 1000      | 1000          ; Default script execution timeouts (ms). Timeout can be overridden in TestParams files.
+Expect_Status   = noError   | noError   | noError       ; noError, Error, ErrCode, ErrVarMan, ErrVOpen, ErrVClose, ErrScript, ErrParse, ErrExec
+Expect_ErrCode  =           |           |               ; defines expected error code when 'Expect_Status' == ErrCode
+
+
+; ############################################################
+; *** Script files to test:
+; *** The common format for script file definitions:
+;ScriptFile     = <ScriptFile>      | <type>    | <TestParamsFile>
+;   , where:
+;       <ScriptFile> defines either relative or absolute path to the file containing either CE or CSE script
+;       <type> defines how to process the script:
+;           (1) NOP - don't process script
+;           (2) CSE - process with CSE Engine
+;           (3) CE  - process with CE Expression Evaluator
+;       <TestParamsFile> defines the source of test parameters configuration. It can be:
+;           (1) NOP - don't perform value tests
+;           (2) Inline - take value test configuration from within the script (can be defined inside one-line comments block)
+;           (2) either relative or absolute path to the file containing the value test configuration.
+; NOTE: relative path must be specified in relation to the parent folder of this file.
+
+;ScriptFile     = <ScriptFile>                      | <type>| <TestParamsFile>
+;-------------------------------------------------------------------------------
+ScriptFile      = Scripts/ODE RK v01.ces            | CSE   | NOP
+;ScriptFile      = Scripts/ODE RK v02.ces            | CSE   | NOP
+;ScriptFile      = Scripts/ODE RK v03.ces            | CSE   | NOP
+;ScriptFile      = Scripts/ODE RK v03.ces            | CSE   | NOP
+;---------
+</Sequence>

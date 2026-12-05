@@ -1,0 +1,81 @@
+<TestParams>
+    Reject_Test_Config  = FALSE                             ; TRUE/FALSE (or empty). If TRUE, this TestParams configuration is removed from script (if present)
+    ; --------------------------------------------------
+    ; *** test steps    = first     | middle    | last      ; any can be omitted, the last defined is applied to the rest
+    Return_Value        = 0                                 ; don't check if any empty or NOP. Otherwise, a value (numeric expression) to compare for equality
+    Return_Tolerance    = 0                                 ; the value (numeric expression) of tolerance (0 if empty or NOP) 
+    ; --------------------------------------------------
+    
+    <DataProvider>
+        RunOrder    = PRE-SCRIPT    ; the Data Provider is handled BEFORE a script execution
+        ActiveSteps = ALL           ; list of 'first', 'middle', and 'last' separated by commas. Alternatively: NOP (or empty) or ALL 
+        
+    ; >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+    ; *** The common format for operation definitions:
+    ; *** Operation = Oper Type     | VI Control Label  |  VM Variable Name | Toperance     | Value
+
+    ; *** Operation: Assign a constant value to a VM Variable (or create)
+    ; *** It executes _BEFORE_ the data provider VI starts
+        Operation   = ConstToVar    |                   | "array"           |               | { {0,1,2,3,4,5},{10,11,12,13,14,15},{20,21,22,23,24,25},{30,31,32,33,34,35},{40,41,42,43,44,45} }
+        Operation   = ConstToVar    |                   | "iRow"            |               | 2             ; row index:    in bounds
+        Operation   = ConstToVar    |                   | "iCol"            |               | 1             ; col index:    in bounds
+        Operation   = ConstToVar    |                   | "nRows"           |               | 3             ; num of rows:  in bounds
+        Operation   = ConstToVar    |                   | "nCols"           |               | 4             ; num of cols:  in bounds
+        Operation   = ConstToVar    |                   | "Cnt"             |               | 1             ; rotate counter
+        Operation   = ConstToVar    |                   | "val"             |               | -10           ; scalar value
+        Operation   = ConstToVar    |                   | "vect"            |               | {-1,-2,-3}    ; 1D array value
+    ; <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
+    </DataProvider>
+
+    ; #################################################
+    <DataProvider>
+        RunOrder    = POST-SCRIPT    ; the Data Provider is handled AFTER a script execution
+        ActiveSteps = ALL           ; list of 'first', 'middle', and 'last' separated by commas. Alternatively: NOP (or empty) or ALL 
+        
+        ;=================================================================
+        VI_Path     = "Data Providers/DataProvider - Func A2VAR.vi"
+        ;=================================================================
+        SetDefault  = TRUE          ; reset all the VI Controls to default value 
+        Run_VI      = TRUE          ; execute the VI
+        Run_TMO     = 1000          ; timeout to wait for completion of the VI, ms
+
+    ; >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+    ; *** The common format for operation definitions:
+    ; *** Operation = Oper Type     | VI Control Label  |  VM Variable Name | Toperance     | Value
+
+    ; *** Operation: Copy a VM Variable value to a VI Control
+    ; *** It executes _BEFORE_ the data provider VI starts
+        Operation   = VarToCtrl     | "ARRAY"           | "array"           |               |                   ; source array
+        Operation   = VarToCtrl     | "Index Row"       | "iRow"            |               |                   ; row index
+        Operation   = VarToCtrl     | "Index Col"       | "iCol"            |               |                   ; column index
+        Operation   = VarToCtrl     | "Num Rows"        | "nRows"           |               |                   ; number of rows
+        Operation   = VarToCtrl     | "Num Cols"        | "nCols"           |               |                   ; number of columns
+        Operation   = VarToCtrl     | "Counter"         | "Cnt"             |               |                   ; rotate counter
+        Operation   = VarToCtrl     | "VAL"             | "val"             |               |                   ; scalar value
+        Operation   = VarToCtrl     | "VECT"            | "vect"            |               |                   ; 1D array value
+
+    ; *** Operation: Compare a VM Variable value with a VI Control value
+    ; *** It executes _AFTER_ the data provider VI executed
+    ; !!! This operation affects test pass !!!
+        Operation   = CmpVarCtrl    | "submtx_1"        | "submtx_1"        | 0             |
+        Operation   = CmpVarCtrl    | "submtx_n"        | "submtx_n"        | 0             |
+
+        Operation   = CmpVarCtrl    | "resized"         | "resized"         | 0             |
+        Operation   = CmpVarCtrl    | "transposed"      | "transposed"      | 0             |
+        Operation   = CmpVarCtrl    | "rev_cols"        | "rev_cols"        | 0             |
+        Operation   = CmpVarCtrl    | "rev_rows"        | "rev_rows"        | 0             |
+        Operation   = CmpVarCtrl    | "rot_cols"        | "rot_cols"        | 0             |
+        Operation   = CmpVarCtrl    | "rot_rows"        | "rot_rows"        | 0             |
+
+        Operation   = CmpVarCtrl    | "newmtx_1"        | "newmtx_1"        | 0             |
+        Operation   = CmpVarCtrl    | "newmtx_n"        | "newmtx_n"        | 0             |
+        Operation   = CmpVarCtrl    | "vec2mtx"         | "vec2mtx"         | 0             |
+
+        Operation   = CmpVarCtrl    | "diag_1_d"        | "diag_1_d"        | 0             |
+        Operation   = CmpVarCtrl    | "diag_1_c"        | "diag_1_c"        | 0             |
+        Operation   = CmpVarCtrl    | "diag_n_d"        | "diag_n_d"        | 0             |
+        Operation   = CmpVarCtrl    | "diag_n_c"        | "diag_n_c"        | 0             |
+    ; <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
+    </DataProvider>
+
+</TestParams>

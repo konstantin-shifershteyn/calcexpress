@@ -1,0 +1,49 @@
+<Test>
+name            = "Test for runtime errors detection"
+comments        = ""
+VC_Name         = 
+</Test>
+
+<Sequence>
+;---------
+name            = "Test sequence #1"
+comments        = 
+RunSteps        = 2
+RunOrder        = FilesInStep
+VC_Name         = 
+
+; *** run steps:
+;step category  = first     | middle    | last
+;               = ----------------------------
+VC_Open         = Create    | Create    | Create
+VC_Close        = Close     | Close     | Close
+CSE_Parse       = Dynamic   | Static    | Static        ; NOP, Static, Dynamic
+CSE_Exec        = Instance  | Instance  | Instance          ; NOP, Instance, InPlace, InPlaceL
+CSE_Close       = Close     | Close     | Close         ; NOP, Close
+CSE_ExecTmo     = 1000      | 1000      | 1000          ; Default script execution timeouts (ms). Timeout can be overridden in TestParams files.
+Expect_Status   = ErrExec   | ErrExec   | ErrExec       ; noError, Error, ErrCode, ErrVarMan, ErrVOpen, ErrVClose, ErrScript, ErrParse, ErrExec
+Expect_ErrCode  =           |           |               ; defines expected error code when 'Expect_Status' == ErrCode
+
+
+; ############################################################
+; *** Script files to test:
+; *** The common format for script file definitions:
+;ScriptFile     = <ScriptFile>      | <type>    | <TestParamsFile>
+;   , where:
+;       <ScriptFile> defines either relative or absolute path to the file containing either CE or CSE script
+;       <type> defines how to process the script:
+;           (1) NOP - don't process script
+;           (2) CSE - process with CSE Engine
+;           (3) CE  - process with CE Expression Evaluator
+;       <TestParamsFile> defines the source of test parameters configuration. It can be:
+;           (1) NOP - don't perform value tests
+;           (2) Inline - take value test configuration from within the script (can be defined inside one-line comments block)
+;           (2) either relative or absolute path to the file containing the value test configuration.
+; NOTE: relative path must be specified in relation to the parent folder of this file.
+
+;ScriptFile     = <ScriptFile>                                      | <type>| <TestParamsFile>
+;---------------------------------------------------------------------
+ScriptFile      = Runtime/Runtime Error - IF - 001.ces              | CSE   | NOP
+ScriptFile      = Runtime/Runtime Error - IF - 002.ces              | CSE   | NOP
+;---------
+</Sequence>

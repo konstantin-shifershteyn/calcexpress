@@ -1,0 +1,3 @@
+// This script causes CE/CSE parsing error
+// -------------
+for(();;) x=1;

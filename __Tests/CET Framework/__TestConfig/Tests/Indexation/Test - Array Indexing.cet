@@ -1,0 +1,112 @@
+<Test>
+name            = "Test Array Indexation"
+comments        = ""
+VC_Name         =       ; keywords: %name%, %random%
+</Test>
+
+<Sequence>
+;---------
+name            = Test sequence #1
+comments        = 
+RunSteps        = 1
+RunOrder        = StepsInFile                           ; StepsInFile, FilesInStep
+;RunOrder       = FilesInStep                           ; StepsInFile, FilesInStep
+VC_Name         =       ; *** random VC name if not defined
+
+; *** run steps:
+;step category  = first     | middle    | last
+;               = ----------------------------
+VC_Open         = Create    | NOP       | NOP           ; NOP, Create, ByName
+VC_Close        = NOP       | NOP       | Close         ; NOP, Close, Clear
+CSE_Parse       = Dynamic   | Static    | Static        ; NOP, Static, Dynamic
+CSE_Exec        = Instance  | Instance  | Instance      ; NOP, Instance, InPlace, InPlaceL
+CSE_Close       = Close     | Close     | Close         ; NOP, Close
+CSE_ExecTmo     = 1000      | 1000      | 1000          ; Default script execution timeouts (ms). Timeout can be overridden in TestParams files.
+Expect_Status   = noError   | noError   | noError       ; noError, Error, ErrCode, ErrVarMan, ErrVOpen, ErrVClose, ErrScript, ErrParse, ErrExec
+Expect_ErrCode  =           |           |               ; defines expected error code when 'Expect_Status' == ErrCode
+
+
+; ############################################################
+; *** Script files to test:
+; *** The common format for script file definitions:
+;ScriptFile     = <ScriptFile>      | <type>    | <TestParamsFile>
+;   , where:
+;       <ScriptFile> defines either relative or absolute path to the file containing either CE or CSE script
+;       <type> defines how to process the script:
+;           (1) NOP - don't process script
+;           (2) CSE - process with CSE Engine
+;           (3) CE  - process with CE Expression Evaluator
+;       <TestParamsFile> defines the source of test parameters configuration. It can be:
+;           (1) NOP - don't perform value tests
+;           (2) Inline - take value test configuration from within the script (can be defined inside one-line comments block)
+;           (2) either relative or absolute path to the file containing the value test configuration.
+; NOTE: relative path must be specified in relation to the parent folder of this file.
+
+;ScriptFile     = <ScriptFile>                      | <type>| <TestParamsFile>
+;-------------------------------------------------------------------------------
+; --- R/W 1D Array of DBL
+ScriptFile      = Scripts/Index A1DBL_RW.ces        | CSE   | "Test Params/Index A1DBL_RW #01.cetp"
+ScriptFile      = Scripts/Index A1DBL_RW.ces        | CSE   | "Test Params/Index A1DBL_RW #02.cetp"
+ScriptFile      = Scripts/Index A1DBL_RW.ces        | CSE   | "Test Params/Index A1DBL_RW #03.cetp"
+ScriptFile      = Scripts/Index A1DBL_RW.ces        | CSE   | "Test Params/Index A1DBL_RW #04.cetp"
+ScriptFile      = Scripts/Index A1DBL_RW.ces        | CSE   | "Test Params/Index A1DBL_RW #05.cetp"
+ScriptFile      = Scripts/Index A1DBL_RW.ces        | CSE   | "Test Params/Index A1DBL_RW #10.cetp"
+ScriptFile      = Scripts/Index A1DBL_RW.ces        | CSE   | "Test Params/Index A1DBL_RW #11.cetp"
+; --- R/W 1D Array of STR
+ScriptFile      = Scripts/Index A1STR_RW.ces        | CSE   | "Test Params/Index A1STR_RW #01.cetp"
+ScriptFile      = Scripts/Index A1STR_RW.ces        | CSE   | "Test Params/Index A1STR_RW #02.cetp"
+ScriptFile      = Scripts/Index A1STR_RW.ces        | CSE   | "Test Params/Index A1STR_RW #10.cetp"
+ScriptFile      = Scripts/Index A1STR_RW.ces        | CSE   | "Test Params/Index A1STR_RW #11.cetp"
+;=============================================
+; --- READ 2D Array of DBL - 1D Subset
+ScriptFile      = Scripts/Index A2DBL_RD_1D.ces     | CSE   | "Test Params/Index A2DBL_RD_1D #01.cetp"
+ScriptFile      = Scripts/Index A2DBL_RD_1D.ces     | CSE   | "Test Params/Index A2DBL_RD_1D #02.cetp"
+ScriptFile      = Scripts/Index A2DBL_RD_1D.ces     | CSE   | "Test Params/Index A2DBL_RD_1D #10.cetp"
+ScriptFile      = Scripts/Index A2DBL_RD_1D.ces     | CSE   | "Test Params/Index A2DBL_RD_1D #11.cetp"
+ScriptFile      = Scripts/Index A2DBL_RD_1D.ces     | CSE   | "Test Params/Index A2DBL_RD_1D #12.cetp"
+; --- READ 2D Array of DBL - 2D Subset
+ScriptFile      = Scripts/Index A2DBL_RD_2D.ces     | CSE   | "Test Params/Index A2DBL_RD_2D #01.cetp"
+ScriptFile      = Scripts/Index A2DBL_RD_2D.ces     | CSE   | "Test Params/Index A2DBL_RD_2D #02.cetp"
+ScriptFile      = Scripts/Index A2DBL_RD_2D.ces     | CSE   | "Test Params/Index A2DBL_RD_2D #10.cetp"
+ScriptFile      = Scripts/Index A2DBL_RD_2D.ces     | CSE   | "Test Params/Index A2DBL_RD_2D #11.cetp"
+ScriptFile      = Scripts/Index A2DBL_RD_2D.ces     | CSE   | "Test Params/Index A2DBL_RD_2D #12.cetp"
+; --- READ 2D Array of STR - 1D Subset
+ScriptFile      = Scripts/Index A2STR_RD_1D.ces     | CSE   | "Test Params/Index A2STR_RD_1D #01.cetp"
+ScriptFile      = Scripts/Index A2STR_RD_1D.ces     | CSE   | "Test Params/Index A2STR_RD_1D #02.cetp"
+ScriptFile      = Scripts/Index A2STR_RD_1D.ces     | CSE   | "Test Params/Index A2STR_RD_1D #10.cetp"
+ScriptFile      = Scripts/Index A2STR_RD_1D.ces     | CSE   | "Test Params/Index A2STR_RD_1D #11.cetp"
+ScriptFile      = Scripts/Index A2STR_RD_1D.ces     | CSE   | "Test Params/Index A2STR_RD_1D #12.cetp"
+; --- READ 2D Array of DBL - 2D Subset
+ScriptFile      = Scripts/Index A2STR_RD_2D.ces     | CSE   | "Test Params/Index A2STR_RD_2D #01.cetp"
+ScriptFile      = Scripts/Index A2STR_RD_2D.ces     | CSE   | "Test Params/Index A2STR_RD_2D #02.cetp"
+ScriptFile      = Scripts/Index A2STR_RD_2D.ces     | CSE   | "Test Params/Index A2STR_RD_2D #10.cetp"
+ScriptFile      = Scripts/Index A2STR_RD_2D.ces     | CSE   | "Test Params/Index A2STR_RD_2D #11.cetp"
+ScriptFile      = Scripts/Index A2STR_RD_2D.ces     | CSE   | "Test Params/Index A2STR_RD_2D #12.cetp"
+;=============================================
+; --- WRITE 2D Array of DBL - 1D Subset
+ScriptFile      = Scripts/Index A2DBL_WR_1D.ces     | CSE   | "Test Params/Index A2DBL_WR_1D #01.cetp"
+ScriptFile      = Scripts/Index A2DBL_WR_1D.ces     | CSE   | "Test Params/Index A2DBL_WR_1D #10.cetp"
+ScriptFile      = Scripts/Index A2DBL_WR_1D.ces     | CSE   | "Test Params/Index A2DBL_WR_1D #11.cetp"
+ScriptFile      = Scripts/Index A2DBL_WR_1D.ces     | CSE   | "Test Params/Index A2DBL_WR_1D #12.cetp"
+ScriptFile      = Scripts/Index A2DBL_WR_1D.ces     | CSE   | "Test Params/Index A2DBL_WR_1D #13.cetp"
+; --- WRITE 2D Array of DBL - 2D Subset
+ScriptFile      = Scripts/Index A2DBL_WR_2D.ces     | CSE   | "Test Params/Index A2DBL_WR_2D #01.cetp"
+ScriptFile      = Scripts/Index A2DBL_WR_2D.ces     | CSE   | "Test Params/Index A2DBL_WR_2D #10.cetp"
+ScriptFile      = Scripts/Index A2DBL_WR_2D.ces     | CSE   | "Test Params/Index A2DBL_WR_2D #11.cetp"
+ScriptFile      = Scripts/Index A2DBL_WR_2D.ces     | CSE   | "Test Params/Index A2DBL_WR_2D #12.cetp"
+ScriptFile      = Scripts/Index A2DBL_WR_2D.ces     | CSE   | "Test Params/Index A2DBL_WR_2D #13.cetp"
+; --- WRITE 2D Array of STR - 1D Subset
+ScriptFile      = Scripts/Index A2STR_WR_1D.ces     | CSE   | "Test Params/Index A2STR_WR_1D #01.cetp"
+ScriptFile      = Scripts/Index A2STR_WR_1D.ces     | CSE   | "Test Params/Index A2STR_WR_1D #10.cetp"
+ScriptFile      = Scripts/Index A2STR_WR_1D.ces     | CSE   | "Test Params/Index A2STR_WR_1D #11.cetp"
+ScriptFile      = Scripts/Index A2STR_WR_1D.ces     | CSE   | "Test Params/Index A2STR_WR_1D #12.cetp"
+ScriptFile      = Scripts/Index A2STR_WR_1D.ces     | CSE   | "Test Params/Index A2STR_WR_1D #13.cetp"
+; --- WRITE 2D Array of STR - 2D Subset
+ScriptFile      = Scripts/Index A2STR_WR_2D.ces     | CSE   | "Test Params/Index A2STR_WR_2D #01.cetp"
+ScriptFile      = Scripts/Index A2STR_WR_2D.ces     | CSE   | "Test Params/Index A2STR_WR_2D #10.cetp"
+ScriptFile      = Scripts/Index A2STR_WR_2D.ces     | CSE   | "Test Params/Index A2STR_WR_2D #11.cetp"
+ScriptFile      = Scripts/Index A2STR_WR_2D.ces     | CSE   | "Test Params/Index A2STR_WR_2D #12.cetp"
+ScriptFile      = Scripts/Index A2STR_WR_2D.ces     | CSE   | "Test Params/Index A2STR_WR_2D #13.cetp"
+
+;---------
+</Sequence>

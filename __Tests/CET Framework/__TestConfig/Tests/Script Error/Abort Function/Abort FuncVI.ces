@@ -1,0 +1,6 @@
+// both 'abort' FastFunc and FuncVI must terminate CSE script execution with error 7104
+for (i=0; i<1000; i++) {
+    if (i == 10)
+        ABORT();
+}
+return 1;

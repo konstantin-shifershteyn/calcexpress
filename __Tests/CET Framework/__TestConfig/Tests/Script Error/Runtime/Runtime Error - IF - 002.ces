@@ -1,0 +1,4 @@
+// This script is parsed w/o an error but causes the runtime error
+// -------------
+if ("x")	// non-scalar conditional expression
+  x++;

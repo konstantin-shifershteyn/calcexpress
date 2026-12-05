@@ -1,0 +1,40 @@
+
+
+// ===  TEST SCRIPT  ===
+a1str("array", vector("10","11","12","13","14","15","16","17","18","19"));
+dbl  ("idx" , 5);
+dbl  ("low" , 2);
+dbl  ("top" , 8);
+a1dbl("idxs", vector(0,2,4,6,8));
+str  ("val" , "-1");
+a1str("vals", vector("-1","-2","-3","-4","-5"));
+// ============
+
+// *** read indexed array
+rd_element  = array[idx];
+// ---
+rd_low_top  = array[low:top];
+rd_top_low  = array[top:low];
+// ---
+rd_idxs_1   = array[idxs];
+rd_idxs_2   = array[idxs+1];
+rd_idxs_3   = array[idxs-1];
+
+// *** write indexed array
+wr_array              = array;
+wr_array[idx]         = val;
+// ---
+wr_low_top_1          = array;
+wr_low_top_1[low:top] = val;
+wr_low_top_n          = array;
+wr_low_top_n[low:top] = vals;
+// ---
+wr_top_low_1          = array;
+wr_top_low_1[top:low] = val;
+wr_top_low_n          = array;
+wr_top_low_n[top:low] = vals;
+// ---
+wr_idxarr_1           = array;
+wr_idxarr_1[idxs]     = val;
+wr_idxarr_n           = array;
+wr_idxarr_n[idxs]     = vals;

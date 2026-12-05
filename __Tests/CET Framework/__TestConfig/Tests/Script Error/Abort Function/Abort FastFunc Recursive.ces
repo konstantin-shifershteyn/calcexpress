@@ -1,0 +1,8 @@
+// both 'abort' FastFunc and FuncVI must terminate CSE script execution with error 7104
+dbl("level", 0);
+
+if (++level < 5)
+    exec(ScriptPath()); //recursive call
+else
+    abort();    // abort entire scripts call chain
+

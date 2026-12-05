@@ -1,0 +1,64 @@
+//<TestParams>
+//  Reject_Test_Config  = FALSE                             ; ** Used in Inline config only *** If TRUE, this TestParams configuration is removed from the script
+//  ScriptExecTimeout   = 1000                              ; If defined and non-zero, it overrides the timeout (ms) to execute CSE Script
+//  ; --------------------------------------------------
+//  ; *** test steps    = first     | middle    | last      ; any can be omitted, the last defined is applied to the rest
+//  Return_Value        = 0                                 ; don't check if any empty or NOP. Otherwise, a value (numeric expression) to compare for equality
+//  Return_Tolerance    = EPSILON                           ; the value (numeric expression) of tolerance (0 if empty or NOP) 
+//  ; --------------------------------------------------
+//  <DataProvider>
+//      RunOrder    = POST-SCRIPT   ; 
+//      ActiveSteps = ALL           ; list of 'first', 'middle', and 'last' separated by commas. Alternatively: NOP (or empty) or ALL 
+//
+//      VI_Path     = "Data Providers/DataProvider - ODE RK.vi"
+//      SetDefault  = TRUE          ; reset all the VI Controls to default value 
+//      Run_VI      = TRUE          ; execute the VI
+//      Run_TMO     = 2000          ; timeout to wait for completion of the VI, ms
+//
+//  ; *** Operation = Oper Type     | VI Control        |  VM Variable      | toperance     | Constant Value
+//      Operation   = VarToCtrl     | "time start"      | "timeStart"       |               | 
+//      Operation   = VarToCtrl     | "time end"        | "timeEnd"         |               | 
+//      Operation   = VarToCtrl     | "h (step rate)"   | "h"               |               | 
+//      Operation   = VarToCtrl     | "Var Ini Values"  | _IniValues        |               | 
+//
+//      Operation   = CmpVarCtrl    | "x Values"        | "xa"              | 1.0e-14       | 
+//      Operation   = CmpVarCtrl    | "y Values"        | "ya"              | 1.0e-14       | 
+//      Operation   = CmpVarCtrl    | "Times"           | "ta"              | EPSILON       | 
+//  </DataProvider>
+//</TestParams>
+
+
+// ===  TEST SCRIPT #3  ===
+dbl  ("timeStart" , 0);
+dbl  ("timeEnd"   , 10);
+dbl  ("h"         , 0.001);
+a1dbl("_IniValues", vector(1.5, 3.0));  //x0 and y0
+// ---------------
+x0 = _IniValues[0];     //_x0;
+y0 = _IniValues[1];     //_y0;
+// ===============
+t = timeStart; x = x0; y = y0;     //initial values
+ta = nvecifs(timeStart, timeEnd, h);   //time array
+N  = size(ta);                     //number of points
+xa = vectorn(x, N);                //output x values
+ya = vectorn(y, N);                //output y values
+xk = yk = vectorn(0,4);            //x and y temporaries
+hk = vector(h/2, h/2, h);          //time coefficients
+idxs = vector(0,1,1,2,2,3);
+h6 = h/6;
+
+for (i=1; i<N; i++ ) {
+  t0=t; x0=x; y0=y;
+  for (j=0; ; j++) {
+    xk[j] = sin(t*x)+y;       // formula 1
+    yk[j] = -t*x-y;           // formula 2
+    if (j >= 3)
+      break;
+    t = t0 + hk[j];
+    x = x0 + xk[j] * hk[j];
+    y = y0 + yk[j] * hk[j];
+  }
+  t = ta[i];
+  xa[i] = x = x0 + h6 * sum(xk[idxs]);
+  ya[i] = y = y0 + h6 * sum(yk[idxs]);
+}

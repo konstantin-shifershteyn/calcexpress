@@ -1,0 +1,3 @@
+// script execution must be aborted with error 7109
+
+call(ScriptPath()); //recursive call

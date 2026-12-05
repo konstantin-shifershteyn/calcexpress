@@ -1,0 +1,6 @@
+// This script causes CE/CSE parsing error
+// -------------
+for(;;) 
+
+// this is fine, but causes an infinite loop:
+//for(;;);

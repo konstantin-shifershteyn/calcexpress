@@ -1,0 +1,90 @@
+<TestParams>
+    Reject_Test_Config  = FALSE                             ; ** Used in Inline config only *** If TRUE, this TestParams configuration is removed from the script
+    ScriptExecTimeout   = 1000                              ; If defined and non-zero, it overrides the timeout (ms) to execute CSE Script
+    ; --------------------------------------------------
+    ; *** test steps    = first     | middle    | last      ; any can be omitted, the last defined is applied to the rest
+    Return_Value        = 0                                 ; don't check if any empty or NOP. Otherwise, a value (numeric expression) to compare for equality
+    Return_Tolerance    = EPSILON                           ; the value (numeric expression) of tolerance (0 if empty or NOP) 
+    ;Return_Value       = 0         | NOP       | 2*PI      ; don't check if any empty or NOP. Otherwise, a value (numeric expression) to compare for equality
+    ;Return_Tolerance   = EPSILON   | 0         | 2*EPSILON ; the value (numeric expression) of tolerance (0 if empty or NOP) 
+    ; --------------------------------------------------
+    
+    <DataProvider>
+        RunOrder    = NOP           ; Defines when this Data Provider is handled: before (Pre-Script) or after (Post-Script) processing of the script, or never (NOP).
+        ;RunOrder   = PRE-SCRIPT    ; the Data Provider is handled BEFORE a script execution
+        ;RunOrder   = POST-SCRIPT   ; the Data Provider is handled AFTER a script execution
+    
+        ActiveSteps = ALL           ; list of 'first', 'middle', and 'last' separated by commas. Alternatively: NOP (or empty) or ALL 
+        ActiveSteps = first, last   ; 
+        ActiveSteps = middle        ; 
+        
+        ;=================================================================
+        VI_Path     = "Data Providers/DataProvider - ODE RK.vi"
+        ;=================================================================
+        SetDefault  = TRUE          ; reset all the VI Controls to default value 
+        Run_VI      = TRUE          ; execute the VI
+        Run_TMO     = 3000          ; timeout to wait for completion of the VI, ms
+
+    ; >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+    ; *** List of data manipulation operations
+    ; *** Operations are handled in the order they appear within the <DataProvider> section
+    ;
+    ; *** The common format for operation definitions:
+    ; *** Operation = Oper Type     | VI Control Label  |  VM Variable Name | Toperance     | Value
+
+    ; *** Operation: Assign a constant value to a VI Control
+    ; *** It executes _BEFORE_ the data provider VI starts
+        Operation   = ConstToCtrl   | "Control Label"   |                   |               | 1.0               ; value: a numeric constant
+        Operation   = ConstToCtrl   | "Control Label"   |                   |               | PI                ; value: a named numeric constant
+        Operation   = ConstToCtrl   | "Control Label"   |                   |               | PI/2              ; value: a constant expression (not CE). Operators: *,+,-,/,^,**,()
+        Operation   = ConstToCtrl   | "Control Label"   |                   |               | {1.5, 3.0}        ; value: an 1D array of DBL constant
+        Operation   = ConstToCtrl   | "Control Label"   |                   |               | "t"               ; value: a string constant
+        Operation   = ConstToCtrl   | "Control Label"   |                   |               | {"x", "y"}        ; value: an 1D array of strings constant
+
+    ; *** Operation: Assign a constant value to a VM Variable (or create)
+    ; *** It executes _BEFORE_ the data provider VI starts
+        Operation   = ConstToVar    |                   | "Variable Name"   |               | 0.0               ; value: a numeric constant
+        Operation   = ConstToVar    |                   | "Variable Name"   |               | PI                ; value: a named numeric constant
+        Operation   = ConstToVar    |                   | "Variable Name"   |               | PI/2              ; value: a constant expression (not CE). Operators: *,+,-,/,^,**,()
+        Operation   = ConstToVar    |                   | "Variable Name"   |               | {1.5, 3.0}        ; value: an 1D array of DBL constant
+        Operation   = ConstToVar    |                   | "Variable Name"   |               | "t"               ; value: a string constant
+        Operation   = ConstToVar    |                   | "Variable Name"   |               | {"x", "y"}        ; value: an 1D array of strings constant
+
+    ; *** Operation: Copy a VM Variable value to a VI Control
+    ; *** It executes _BEFORE_ the data provider VI starts
+        Operation   = VarToCtrl     | "Control Label"   | "Variable Name"   |               |                   ; The control and variable must have compatible datatypes 
+        Operation   = VarToCtrl     | "Control Label"   | {"Var1", "Var2"}  |               |                   ; Var1, Var2 are variable names. They must be DBL, CDB, or STR. The control must be a 1D array of DBL,CDB, or STR.
+
+    ; *** Operation: Copy a VI Control value to a VM Variable (or create)
+    ; *** It executes _AFTER_ the data provider VI executed
+        Operation   = CtrlToVar     | "Control Label"   | "Variable Name"   |               |                   ; The control and variable must have compatible datatypes 
+    
+    ; *** Operation: Compare a VM Variable value with a VI Control value
+    ; *** It executes _AFTER_ the data provider VI executed
+    ; !!! This operation affects test pass !!!
+        Operation   = CmpVarCtrl    | "Control Label"   | "Variable Name"   | 1.0e-14       |                   ; tolerance: a numeric constant
+        Operation   = CmpVarCtrl    | "Control Label"   | "Variable Name"   | EPSILON       |                   ; tolerance: a named numeric constant
+        Operation   = CmpVarCtrl    | "Control Label"   | "Variable Name"   | 2 * EPSILON   |                   ; tolerance: a constant expression (not CE). Operators: *,+,-,/,^,**,()
+    
+    ; *** Operation: Compare a VM Variable value with a constant value
+    ; *** It executes _AFTER_ the data provider VI executed
+    ; !!! This operation affects test pass !!!
+        Operation   = CmpVarConst   |                   | "Variable Name"   | 1.0e-14       | 1.0               ; value & tolerance: numeric constants
+        Operation   = CmpVarConst   |                   | "Variable Name"   | EPSILON       | PI                ; value & tolerance: named numeric constants
+        Operation   = CmpVarConst   |                   | "Variable Name"   | 2*EPSILON     | 1+2*PI            ; value & tolerance: numeric expressions (not CE). Operators: *,+,-,/,^,**,()
+        
+
+    ; <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
+    </DataProvider>
+
+    // ########################################################################################
+    // ### Multiple <DataProvider> sections can be defined within the <TestParams> section.
+    // ### They all are handled according to their configuration in the order they are defined.
+    ;<DataProvider>
+    ;   ...
+    ;</DataProvider>
+    ;...
+    ;<DataProvider>
+    ;   ...
+    ;</DataProvider>
+</TestParams>

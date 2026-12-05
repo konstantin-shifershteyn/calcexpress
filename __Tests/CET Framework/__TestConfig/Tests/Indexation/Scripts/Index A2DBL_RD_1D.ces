@@ -1,0 +1,103 @@
+
+
+// ===  TEST SCRIPT  ===
+a2dbl("array",
+  matrix(
+    vector(0.0, 0.1, 0.2, 0.3, 0.4, 0.5),
+    vector(1.0, 1.1, 1.2, 1.3, 1.4, 1.5),
+    vector(2.0, 2.1, 2.2, 2.3, 2.4, 2.5),
+    vector(3.0, 3.1, 3.2, 3.3, 3.4, 3.5),
+    vector(4.0, 4.1, 4.2, 4.3, 4.4, 4.5),
+    vector(5.0, 5.1, 5.2, 5.3, 5.4, 5.5)
+  )
+);
+dbl  ("iRow" , 2);
+dbl  ("iCol" , 3);
+dbl  ("idx1" , 2);
+dbl  ("idx2" , 4);
+a1dbl("idxs1" , vector(1,2,3));
+a1dbl("idxs2" , vector(0,2,4));
+// ============
+err = 0;
+
+// ### read an element ###
+rd_element  = array[iRow, iCol];
+
+// =====================
+
+// ### read a row ###
+rd_row      = array[iRow];          //probe(rd_row, "rd_row");
+if (rd_row != array[iRow, $>]) {
+  if (!err) err = 1;
+}
+if (rd_row != array[iRow, 0:cols(array)]) {
+  if (!err) err = 2;
+}
+// ### read a row reversed ###
+rd_rowr      = array[iRow, $<];     //probe(rd_rowr, "rd_rowr");
+if (rd_rowr != array[iRow, cols(array):0]) {
+  if (!err) err = 3;
+}
+// ### read a row subset ###
+rd_rsub  = array[iRow, idx1:idx2];     //probe(rd_rsub, "rd_rsub");
+
+// ### read a row subset reversed ###
+rd_rsubr = array[iRow, idx2:idx1];     //probe(rd_rsubr, "rd_rsubr");
+
+// ### read elements in a row using an index array
+rd_rels = array[iRow, idxs1];          //probe(rd_rels, "rd_rels");
+
+// =====================
+
+// ### read a column ###
+rd_col      = array[$>, iCol];          //probe(rd_col, "rd_col");
+if (rd_col != array[0:rows(array), iCol]) {
+  if (!err) err = 12;
+}
+// ### read a column reversed ###
+rd_colr      = array[$<, iCol];        //probe(rd_colr, "rd_colr");
+if (rd_colr != array[rows(array):0, iCol]) {
+  if (!err) err = 13;
+}
+// ### read a column subset ###
+rd_csub  = array[idx1:idx2, iCol];     //probe(rd_csub, "rd_csub");
+
+// ### read a column subset reversed ###
+rd_csubr = array[idx2:idx1, iCol];     //probe(rd_csubr, "rd_csubr");
+
+// ### read elements in a column using an index array
+rd_cels = array[idxs1, iCol];          //probe(rd_cels, "rd_cels");
+
+// =====================
+
+// ### read the main diagonal ###
+rd_mdiag = array[$> @ $>];              //probe(rd_mdiag, "rd_mdiag");
+if (rd_mdiag != array[0:rows(array) @ 0:cols(array)]) {
+  if (!err) err = 22;
+}
+// ### read the main diagonal reversed ###
+rd_mdiagr = array[$< @ $<];             //probe(rd_mdiagr, "rd_mdiagr");
+if (rd_mdiagr != array[rows(array):0 @ cols(array):0]) {
+  if (!err) err = 23;
+}
+// ### read the collateral diagonal ###
+rd_cdiag = array[$> @ $<];              //probe(rd_cdiag, "rd_cdiag");
+if (rd_cdiag != array[0:rows(array) @ cols(array):0]) {
+  if (!err) err = 32;
+}
+// ### read the collateral diagonal reversed ###
+rd_cdiagr = array[$< @ $>];             //probe(rd_cdiagr, "rd_cdiagr");
+if (rd_cdiagr != array[rows(array):0 @ 0:cols(array)]) {
+  if (!err) err = 32;
+}
+
+// =====================
+
+// ### read 1D subset with index ranges and index arrays ###
+rd_iaia = array[idxs1 @ idxs2];             //probe(rd_iaia, "rd_iaia");
+rd_iair = array[idxs1 @ idx1:idx2];         //probe(rd_iair, "rd_iair");
+rd_iria = array[idx1:idx2 @ idxs2];         //probe(rd_iria, "rd_iria");
+rd_irir = array[idx1:idx2 @ idx1:idx2];     //probe(rd_irir, "rd_irir");
+
+
+return err;

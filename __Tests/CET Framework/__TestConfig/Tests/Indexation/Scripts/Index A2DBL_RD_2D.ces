@@ -1,0 +1,52 @@
+
+
+// ===  TEST SCRIPT  ===
+a2dbl("array",
+  matrix(
+    vector(0.0, 0.1, 0.2, 0.3, 0.4, 0.5),
+    vector(1.0, 1.1, 1.2, 1.3, 1.4, 1.5),
+    vector(2.0, 2.1, 2.2, 2.3, 2.4, 2.5),
+    vector(3.0, 3.1, 3.2, 3.3, 3.4, 3.5),
+    vector(4.0, 4.1, 4.2, 4.3, 4.4, 4.5),
+    vector(5.0, 5.1, 5.2, 5.3, 5.4, 5.5)
+  )
+);
+dbl  ("iRow1" , 2);
+dbl  ("iRow2" , 3);
+dbl  ("iCol1" , 1);
+dbl  ("iCol2" , 4);
+a1dbl("idxs1" , vector(1,2,3));
+a1dbl("idxs2" , vector(0,2,4));
+// ============
+err = 0;
+
+//probe(array,"array");
+// =====================
+
+// ### read rows ###
+rd_rows     = array[iRow1:iRow2];           //probe(rd_rows, "rd_rows");
+if (rd_rows != array[iRow1:iRow2, $>]) {
+  if (!err) err = 1;
+}
+if (rd_rows != array[iRow1:iRow2, 0:cols(array)]) {
+  if (!err) err = 2;
+}
+
+// =====================
+
+// ### read columns ###
+rd_cols     = array[$>, iCol1:iCol2];       //probe(rd_cols, "rd_cols");
+if (rd_cols != array[0:rows(array), iCol1:iCol2]) {
+  if (!err) err = 12;
+}
+
+// =====================
+
+// ### read 2D subset with index ranges and index arrays ###
+rd_iaia = array[idxs1 , idxs2];             //probe(rd_iaia, "rd_iaia");
+rd_iair = array[idxs1 , iCol1:iCol2];       //probe(rd_iair, "rd_iair");
+rd_iria = array[iRow1:iRow2 , idxs2];       //probe(rd_iria, "rd_iria");
+rd_irir = array[iRow1:iRow2 , iCol1:iCol2]; //probe(rd_irir, "rd_irir");
+
+
+return err;

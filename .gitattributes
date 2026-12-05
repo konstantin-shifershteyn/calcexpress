@@ -30,8 +30,12 @@
 
 # CE Toolkit support
 *.hgprj text
-*.cse text
 *.kwd text
+*.ces text
+*.cet text
+*.cetp text
+*.cetl text
+
 
 # --------------------------
 # Force GitHub to recognize all LabVIEW VIs and controls as programming language code

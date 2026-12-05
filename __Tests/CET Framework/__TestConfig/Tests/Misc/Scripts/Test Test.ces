@@ -1,0 +1,36 @@
+//<TestParams>
+//  Reject_Test_Config  = FALSE                             ; TRUE/FALSE (FALSE if empty). If TRUE, this config is removed from the script when parsed
+//  ; --------------------------------------------------
+//  ; *** test steps    = first     | middle    | last      ; any can be omitted, the last defined is applied to the rest
+//  Return_Value        = 0                                 ; don't check if any empty or NOP. Otherwise, a value (numeric expression) to compare for equality
+//  Return_Tolerance    = EPSILON                           ; the value (numeric expression) of tolerance (0 if empty or NOP) 
+//  ; --------------------------------------------------
+//  <DataProvider>
+//      RunOrder    = PRE-SCRIPT    ; 
+//      ActiveSteps = ALL           ; list of 'first', 'middle', and 'last' separated by commas. Alternatively: NOP (or empty) or ALL 
+//  ; *** Operation = Oper Type     | VI Control        |  VM Variable  | toperance     | Constant Value
+//      Operation   = ConstToVar    |                   | "v1"          |               | PI/2
+//      Operation   = ConstToVar    |                   | "v2"          |               | "Hello World"
+//      Operation   = ConstToVar    |                   | "v3"          |               | {PI, 2*PI, 3*PI}
+//      Operation   = ConstToVar    |                   | "v4"          |               | {"Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"}
+//  </DataProvider>
+// ----------------
+//  <DataProvider>
+//      RunOrder    = POST-SCRIPT   ; 
+//      ActiveSteps = ALL           ; list of 'first', 'middle', and 'last' separated by commas. Alternatively: NOP (or empty) or ALL 
+//  ; *** Operation = Oper Type     | VI Control        |  VM Variable  | toperance     | Constant Value
+//      Operation   = CmpVarConst   |                   | "v1"          | EPSILON       | PI/2+EPSILON
+//      Operation   = CmpVarConst   |                   | "v2"          |               | "Hello World"
+//      Operation   = CmpVarConst   |                   | "v3"          | 0             | {PI, 2*PI, 3*PI}
+//      Operation   = CmpVarConst   |                   | "v4"          |               | {"Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"}
+//  </DataProvider>
+//</TestParams>
+
+
+// ===  TEST SCRIPT  ===
+__varnames = vector("v1","v2","v3","v4");
+
+for (i=0; i < size(__varnames); i++) {
+  dbl(__varnames[i]);
+//  probe(idn(__varnames[i]), __varnames[i]);
+}

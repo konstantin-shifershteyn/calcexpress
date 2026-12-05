@@ -1,0 +1,22 @@
+; *** Relative paths relate to the folder containing this file
+
+; ### This test list avoids dynamic VI calls
+
+; Test Configuration File
+Tests/Script Error/Test - Parsing Errors.cet
+Tests/Script Error/Test - Runtime Errors.cet
+Tests/Script Error/Test - Abort FastFunc.cet
+;Tests/Script Error/Test - Abort FuncVI.cet
+;Tests/Script Error/Test - Abnormal Termination.cet
+
+Tests/Misc/Test - Misc.cet
+Tests/Misc/Test - Misc v2.cet
+
+Tests/Calculation/Test - Calculation.cet
+Tests/Calculation/Test - Calculation v2.cet
+
+Tests/Indexation/Test - Array Indexing.cet
+Tests/Indexation/Test - Array Indexing v2.cet
+
+Tests/Array Functions/Test - Array Functions.cet
+Tests/Array Functions/Test - Array Functions v2.cet
