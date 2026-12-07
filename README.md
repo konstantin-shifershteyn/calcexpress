@@ -1,6 +1,6 @@
 # CalcExpress Toolkit for LabVIEW
 
-Copyright (c) 2000-2026 Konstantin Shifershteyn. All rights reserved.
+Copyright (c) 2000-2026 Konstantin Shifershteyn. Licensed under the MIT License.
 
 ## Introduction
 CalcExpress Toolkit is an add-on for LabVIEW on Windows that introduces text-based scripting, formula/expression evaluation, and advanced data management tools. It is engineered to be deeply trusted, highly reliable, and incredibly flexible for both scientific research and industrial automated test environments.
@@ -41,7 +41,7 @@ The author is an individual developer and **can no longer guarantee technical su
 ## Licensing (MIT)
 This project is completely open-source under the terms of the **MIT License** (see the full text in the accompanying `LICENSE` file). 
 
-You are entirely free to download, install, modify, and build CalcExpress into your proprietary, closed-source commercial applications or distributed automated test systems without any legal restrictions. The only requirement is that the original copyright notice remains intact within the source code.
+You are entirely free to download, install, modify, and build WinProgAid into your proprietary, closed-source commercial applications or distributed automated test systems without any legal restrictions. The only requirement is that the original copyright notice and permission notice remain intact within the source code and distributions.
 
 * **Legacy Customer Notice:** If you or your company hold historical commercial development or runtime licenses for older versions (3.x and earlier), please see the dedicated [Legacy License Holders section in the CHANGELOG](CHANGELOG.md#important-notice-for-existing-license-holders-versions-3x-and-earlier) for terms regarding your upgrade path and discontinued tracking fees.
 

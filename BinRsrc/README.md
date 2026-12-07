@@ -13,12 +13,12 @@ Before opening the solution in MSVC2022, you **MUST** define the following Windo
 
 ### Examples:
 ```text
-CINTOOLSDIR32 = "C:\Program Files (x86)\National Instruments\LabVIEW 2021\cintools"
-CINTOOLSDIR64 = "C:\Program Files\National Instruments\LabVIEW 2021\cintools"
+CINTOOLSDIR32 = C:\Program Files (x86)\National Instruments\LabVIEW 2021\cintools
+CINTOOLSDIR64 = C:\Program Files\National Instruments\LabVIEW 2021\cintools
 
 # Or if using custom directory shortcuts:
-CINTOOLSDIR32 = "C:\LVTools\LV2021_32\cintools"
-CINTOOLSDIR64 = "C:\LVTools\LV2021_64\cintools"
+CINTOOLSDIR32 = C:\LVTools\LV2021_32\cintools
+CINTOOLSDIR64 = C:\LVTools\LV2021_64\cintools
 ```
 
 ---
