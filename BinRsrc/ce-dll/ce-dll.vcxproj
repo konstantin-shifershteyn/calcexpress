@@ -250,6 +250,7 @@
     <ClInclude Include="..\include\VarMan\VMEngine.h" />
     <ClInclude Include="..\include\VarMan\VMEngine_Constants.h" />
     <ClInclude Include="..\include\VarMan\VMEngine_Routines.h" />
+    <ClInclude Include="..\include\VarMan\VMEngine_VC.h" />
     <ClInclude Include="xxx-Resources\resource.h" />
   </ItemGroup>
   <ItemGroup>

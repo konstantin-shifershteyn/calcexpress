@@ -15,22 +15,9 @@
 
 #include <celib\ceMemLib.h>
 
-/*
-// =====================================
-// Структура, через которую передаются
-// параметры в функции расширения VarMan
-// =====================================
-typedef struct {
-	uInt32		type;
-#if defined(_M_X64)
-	int32		pad_1;	// >>> #CE_3.0 2024-12-13 : padding bytes
-#endif
-	UHandle		val;
-} vmcin_extdata;
-*/
 
-// Функции расширения VarMan
-// =========================
+// VarMan extension functions
+// ==========================
 #include "varValNum_Get.c"
 #include "varValNum_Set.c"
 
@@ -51,6 +38,11 @@ MgErr __cdecl	viVarValNUM(
 	vmcin_extdata	extdata;
 	_VarInfo		tmppar;
 	MgErr			err;
+
+// >>> #CE_4.0.4-r2 2026-12-18
+	if (__VC_ErrorIfOwned(*VCH, err_c, err_f))
+		return noErr;
+// <<< #CE_4.0.4-r2 2026-12-18
 
 	tmppar.type		= *type;
 	tmppar.str		= NULL;
@@ -100,6 +92,11 @@ MgErr __cdecl	viVarValNUM3(
 	LVBoolean		glob = (vch == -1 ? LVTRUE : LVFALSE);	// >>> #CE_3.1.0 2026-08-22
 	LVBoolean		errf = LVFALSE;
 	MgErr			err;
+
+// >>> #CE_4.0.4-r2 2026-12-18
+	if (__VC_ErrorIfOwned(vch, err_c, NULL))
+		return noErr;
+// <<< #CE_4.0.4-r2 2026-12-18
 
 	tmppar.type		= type;
 	tmppar.str		= NULL;

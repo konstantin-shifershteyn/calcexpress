@@ -7,6 +7,7 @@
 
 #include <celib\ceTime.h>
 
+/*
 #define	WINDOWS_IGNORE_PACKING_MISMATCH
 #include <windows.h>
 
@@ -29,3 +30,5 @@ float64 __GetTime_Labview_DBL() {
 	return (float64)(li.QuadPart - WIN_TO_LV_EPOCH_OFFSET_100NS) * NS100_TO_SEC_MULTIPLIER;
 }
 // <<< #CE_3.0.7 2026-07-29
+
+*/

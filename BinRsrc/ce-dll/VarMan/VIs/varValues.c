@@ -13,6 +13,7 @@
 #include <VarMan_CIN.h>
 #include <VMEngine.h>
 #include <VMEngine_Routines.h>
+#include <VMEngine_VC.h>
 
 #include <celib\ceMemLib.h>
 #include <celib\FlattenData.h>
@@ -32,6 +33,11 @@ MgErr __cdecl	viVarValDBL(
 {
 	_VarInfo	par;
 	MgErr		err;
+
+// >>> #CE_4.0.4-r2 2026-12-18
+	if (__VC_ErrorIfOwned(*VCH, err_c, err_f))
+		return noErr;
+// <<< #CE_4.0.4-r2 2026-12-18
 
 	par.type= VM_TYPE_DBL;
 	par.num	= *num;
@@ -84,6 +90,11 @@ MgErr __cdecl	viVarValDBL2(
 	uInt16		errc = 0;
 	MgErr		err = noErr;
 
+// >>> #CE_4.0.4-r2 2026-12-18
+	if (__VC_ErrorIfOwned(vch, err_c, NULL))
+		return noErr;
+// <<< #CE_4.0.4-r2 2026-12-18
+
 	switch (cmd) {
 		case VMCIN_DESTROY :
 			err = vmCmd_Var_Destroy(vch, glob, name, &errf, &errc);
@@ -101,15 +112,15 @@ MgErr __cdecl	viVarValDBL2(
 			err = vmCmd_Var_SetValue(vch, glob, name, &par, *writerID, NULL, &errf, &errc);
 			break;
 		case VMCIN_GETVAL :
-			VARMAN_LOCK_SHARED();
 			if (vp = __GetVarPointer(vch, glob, name, NULL, &errc)) {
+				VARMAN_LOCK_VARIABLE(vp, FALSE);		// >>> #CE_4.0.4 2026-12-11
 				*writerID = vp->writerID;
 				if (vp->inf.type == VM_TYPE_DBL)
 					*num = vp->inf.num;
 				else
 					errc = VM_ERR_VAR_INVTYPE;
+				VARMAN_UNLOCK_VARIABLE(vp, FALSE);		// >>> #CE_4.0.4 2026-12-11
 			}
-			VARMAN_UNLOCK_SHARED();
 			break;
 		default :
 			errc	= VM_ERR_INVALID_PARAMS;
@@ -142,6 +153,11 @@ MgErr __cdecl	viVarValSTR2(
 	uInt16		errc = 0;
 	MgErr		err = noErr;
 
+// >>> #CE_4.0.4-r2 2026-12-18
+	if (__VC_ErrorIfOwned(vch, err_c, NULL))
+		return noErr;
+// <<< #CE_4.0.4-r2 2026-12-18
+
 	switch (cmd) {
 		case VMCIN_DESTROY :
 			err = vmCmd_Var_Destroy(vch, glob, name, &errf, &errc);
@@ -159,15 +175,15 @@ MgErr __cdecl	viVarValSTR2(
 			err = vmCmd_Var_SetValue(vch, glob, name, &par, *writerID, NULL, &errf, &errc);
 			break;
 		case VMCIN_GETVAL :
-			VARMAN_LOCK_SHARED();
 			if (vp = __GetVarPointer(vch, glob, name, NULL, &errc)) {
+				VARMAN_LOCK_VARIABLE(vp, FALSE);		// >>> #CE_4.0.4 2026-12-11
 				*writerID = vp->writerID;
 				if (vp->inf.type == VM_TYPE_STR)
 					err = LStr_Copy(value, vp->inf.str);
 				else
 					errc = VM_ERR_VAR_INVTYPE;
+				VARMAN_UNLOCK_VARIABLE(vp, FALSE);		// >>> #CE_4.0.4 2026-12-11
 			}
-			VARMAN_UNLOCK_SHARED();
 			break;
 		default :
 			errc = VM_ERR_INVALID_PARAMS;
@@ -203,6 +219,11 @@ MgErr __cdecl	viVarValDBL3 (
 	uInt16		errc = 0;
 	MgErr		err = noErr;
 
+// >>> #CE_4.0.4-r2 2026-12-18
+	if (__VC_ErrorIfOwned(vch, err_c, NULL))
+		return noErr;
+// <<< #CE_4.0.4-r2 2026-12-18
+
 	switch (cmd) {
 		case VMCIN_DESTROY :
 			err = vmCmd_Var_Destroy(vch, &glob, name, &errf, &errc);
@@ -220,16 +241,15 @@ MgErr __cdecl	viVarValDBL3 (
 			err = vmCmd_Var_SetValue(vch, &glob, name, &par, writerID, wrStats, &errf, &errc);
 			break;
 		case VMCIN_GETVAL :
-			VARMAN_LOCK_SHARED();
 			if (vp = __GetVarPointer(vch, &glob, name, NULL, &errc)) {
-				//*writerID = vp->writerID;
+				VARMAN_LOCK_VARIABLE(vp, FALSE);		// >>> #CE_4.0.4 2026-12-11
 				__ReadVarWritingStats(vp, wrStats);
 				if (vp->inf.type == VM_TYPE_DBL)
 					*num = vp->inf.num;
 				else
 					errc = VM_ERR_VAR_INVTYPE;
+				VARMAN_UNLOCK_VARIABLE(vp, FALSE);		// >>> #CE_4.0.4 2026-12-11
 			}
-			VARMAN_UNLOCK_SHARED();
 			break;
 		default :
 			errc	= VM_ERR_INVALID_PARAMS;
@@ -263,6 +283,11 @@ MgErr __cdecl	viVarValSTR3 (
 	uInt16		errc = 0;
 	MgErr		err = noErr;
 
+// >>> #CE_4.0.4-r2 2026-12-18
+	if (__VC_ErrorIfOwned(vch, err_c, NULL))
+		return noErr;
+// <<< #CE_4.0.4-r2 2026-12-18
+
 	switch (cmd) {
 		case VMCIN_DESTROY :
 			err = vmCmd_Var_Destroy(vch, &glob, name, &errf, &errc);
@@ -280,16 +305,15 @@ MgErr __cdecl	viVarValSTR3 (
 			err = vmCmd_Var_SetValue(vch, &glob, name, &par, writerID, wrStats, &errf, &errc);
 			break;
 		case VMCIN_GETVAL :
-			VARMAN_LOCK_SHARED();
 			if (vp = __GetVarPointer(vch, &glob, name, NULL, &errc)) {
-				//*writerID = vp->writerID;
+				VARMAN_LOCK_VARIABLE(vp, FALSE);		// >>> #CE_4.0.4 2026-12-11
 				__ReadVarWritingStats(vp, wrStats);
 				if (vp->inf.type == VM_TYPE_STR)
 					err = LStr_Copy(value, vp->inf.str);
 				else
 					errc = VM_ERR_VAR_INVTYPE;
+				VARMAN_UNLOCK_VARIABLE(vp, FALSE);		// >>> #CE_4.0.4 2026-12-11
 			}
-			VARMAN_UNLOCK_SHARED();
 			break;
 		default :
 			errc = VM_ERR_INVALID_PARAMS;

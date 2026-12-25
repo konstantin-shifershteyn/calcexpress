@@ -11,26 +11,24 @@
 
 // #####################################################################################################################
 
-_HashTableRec * HashTable_create(void) { return (_HashTableRec*)ce_DSNewPClr( sizeof(_HashTableRec) * VAR_HASH_TABLE_SIZE ); }
-
-MgErr			Var_Destroy(_HashTableRec	*hktbl,
-							LStrHandle name);
-MgErr			Var_Create(	_HashTableRec	*hktbl,
-							uChar			*pntName,
-							int32			lenName,
-							_VarInfo		*pars,
-							uInt32			writerID,		// >>> #CE_3.0.7 2026-07-23
-							_VM_EXT_FUNC	*extfunc,
-							void			*extdata,
-							_VarRecord		**vpp,
-							LVBoolean		*err_f,
-							uInt16			*err_c);
+// --------------------------------
+// Function reates empty Hash Table
+// --------------------------------
+_HashTableRec * HashTable_create(void) {
+	return (_HashTableRec*)ce_DSNewPClr( sizeof(_HashTableRec) * VAR_HASH_TABLE_SIZE );
+}
 
 // #####################################################################################################################
 
 // -----------------------------
 // Functions to calculate hash-key
 // -----------------------------
+
+#define	CALC_HASH_KEY_SELECTABLE	0	//1
+
+#if (CALC_HASH_KEY_SELECTABLE > 0)
+
+int32	__HashKeyMode = 0;
 
 // $$$$$$$$$$$$$$$$$$$$$$$$$$
 __forceinline uInt32 __fastcall HashKey_v1(const uChar * __restrict pnt, int32 len)
@@ -128,25 +126,10 @@ __forceinline uInt32 __fastcall HashKey_fnv_1a(const uChar * __restrict pnt, int
 
 }
 
+#endif	//#if (CALC_HASH_KEY_SELECTABLE > 0)
+
 // #####################################################################################################################
 
-#define	CALC_HASH_KEY_SELECTABLE	0	//1
-
-int32	__HashKeyMode = 0;
-
-// $$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$
-// test function is to be called from a test VI
-// $$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$
-int32 __cdecl VMTest_HashKey_SetMode(int32 mode)
-{
-#if (CALC_HASH_KEY_SELECTABLE > 0)
-	int32	oldMode = __HashKeyMode;
-	__HashKeyMode = mode;
-	return oldMode;
-#else
-	return -1;
-#endif
-}
 
 // $$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$
 // master function to calculate hash key
@@ -165,7 +148,6 @@ __forceinline uInt32 __fastcall HashKey(const uChar * __restrict pnt, int32 len)
 	}
 	{
 #endif
-//	return HashKey_actual(pnt, len);
 	// ### ACTUAL HASH-KEY CALCULATION ###
     uInt8 hk = 0xD0;
 	const uChar *end = pnt + len;
@@ -192,23 +174,27 @@ __forceinline uInt32 __fastcall HashKey(const uChar * __restrict pnt, int32 len)
 
 
 // $$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$
-// test function is to be called from a test VI
+// Test functions to be called from test VIs
 // $$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$
+int32 __cdecl VMTest_HashKey_SetMode(int32 mode)
+{
+#if (CALC_HASH_KEY_SELECTABLE > 0)
+	int32	oldMode = __HashKeyMode;
+	__HashKeyMode = mode;
+	return oldMode;
+#else
+	return -1;
+#endif
+}
+// ---------
 uInt32 __cdecl VMTest_HashKey(uInt32 mode, int32 repeat, uChar *pnt, int32 len)
 {
 	int32	i, hash;
 	if (repeat <= 0)
 		repeat = 1;
+	VMTest_HashKey_SetMode(mode);
 	for (i=0; i<repeat; i++) {
-		switch (mode) {
-//			case 0:		hash = HashKey_actual(pnt, len);	break;
-			case 1:		hash = HashKey_v1(pnt, len);		break;
-			case 2:		hash = HashKey_v2(pnt, len);		break;
-			case 3:		hash = HashKey_v3(pnt, len);		break;
-			case 4:		hash = HashKey_v4(pnt, len);		break;
-			case 5:		hash = HashKey_fnv_1a(pnt, len);	break;
-			default:	hash = HashKey(pnt, len);			break;
-		}
+		hash = HashKey(pnt, len);
 	}
 	return hash;
 }
@@ -336,6 +322,12 @@ MgErr Var_Create(
 	//__UpdateVarWritingTimeNow(vp);
 // <<< #CE_3.1.0-r6 2026-09-19
 
+// >>> #CE_4.0.4 2026-12-10
+	InitializeSRWLock(&(vp->srw_lock));
+	//vp->ref_cnt		= 0;
+	vp->delRefMS	= MillisecsTimer();		// >>> #CE_4.0.4 2026-12-15
+	vp->deleted		= FALSE;
+// <<< #CE_4.0.4 2026-12-10
 
 	// ***	save type & initial value
 	vp->inf.type	= pars->type;
@@ -382,131 +374,130 @@ ErrOut:
 
 // ######################################################################
 
-MgErr __fastcall Var_free_mem(_VarRecord *vp, Bool32 dynamic)
+MgErr __fastcall Var_free_mem(_VarRecord *vp, Bool32 destroy)
 {
-	MgErr	err, errtmp;
+	MgErr	err = noErr, errtmp;
 
-	err = noErr;
-	if (vp) {
+	if (!vp)
+		return noErr;
 
-		if (++_DelVarCnt == 0) _DelVarCnt++;	// >>> #CE_3.0.2 2026-06-19
+	vp->deleted = TRUE;
 
-		if (errtmp = Alias_Destroy(vp->alias))			err = errtmp;
-		if (errtmp = _VHistory_Destroy(vp))				err = errtmp;
-		// ---
-		if (vp->attrib) {
-			if (errtmp = DSDisposeHandle(vp->attrib) )	err = errtmp;
-			vp->attrib = NULL;					// >>> #CE_3.0.2 2026-06-17
-		}
-		// ---
-		if (errtmp = DSDisposeHandle(vp->name) )		err = errtmp;
-		vp->name = NULL;						// >>> #CE_3.0.2 2026-06-17
-		vp->namePnt = NULL;						// >>> #CE_3.0.2 2026-06-18
+	if (vp->alias) {
+		if (errtmp = Alias_Destroy(vp->alias))		err = errtmp;
+		vp->alias = NULL;
+	}
+	if (vp->hist) {
+		if (errtmp = _VHistory_Destroy(vp))			err = errtmp;
+		vp->hist = NULL;
+	}
+	if (vp->attrib) {
+		if (errtmp = DSDisposeHandle(vp->attrib) )	err = errtmp;
+		vp->attrib = NULL;
+	}
+	if (vp->inf.str) {
+		if (errtmp = DSDisposeHandle(vp->inf.str))	err = errtmp;
+		vp->inf.str = NULL;
+	}
+	// ---
+	if (destroy) {
+		if (vp->name)
+			if (errtmp = DSDisposeHandle(vp->name))	err = errtmp;
+		vp->name = NULL;
+		vp->namePnt = NULL;
 		vp->nameLen = 0;
-
-		if (vp->inf.str) {
-			if (errtmp = DSDisposeHandle(vp->inf.str))	err = errtmp;
-			vp->inf.str = NULL;					// >>> #CE_3.0.2 2026-06-17
-		}
-		if (dynamic) {
-			if (errtmp = DSDisposePtr(vp) )			err = errtmp;
-		}
+		// ---
+		if (errtmp = DSDisposePtr(vp) )				err = errtmp;
 	}
 	return err;
 }
 
 // ######################################################################
 
-MgErr Var_Destroy( _HashTableRec *hktbl, LStrHandle name)
+// >>> #CE_4.0.4 2026-12-15
+// =====================================================
+// Delete variable (move to the global Deleted Var List)
+// =====================================================
+MgErr Var_Delete(_HashTableRec *hktbl, LStrHandle name, Bool32 destroy)
 {
 	_VarRecord	*vp, *prev;
-	int32		i=0, hkey;
-
-	// -------------------------------
-	// вычислить индекс в Hash-таблице
-	// -------------------------------
-	hkey = HashKey( LStrBuf(*name), LStrLen(*name) );
+	int32		hkey;
 
 #if (VAR_ARRAY_SIZE > 0)
-	// ### search in var array
-	vp = &(hktbl[hkey].varray[0]);
-	for (i=0; i < VAR_ARRAY_SIZE; i++, vp++) {
-		if (vp->name == NULL)		// if not used
-			continue;
-		if ( LStr_Cmp(name, vp->name) ) {
-			// the variable is found
-			return Var_free_mem(vp, FALSE);
-		}
-	}
+#error Array of Variables is not supported (VAR_ARRAY_SIZE > 0)
 #endif
 
-	// ### search in var list
-	vp  = hktbl[hkey].vlist;		// pointer to the first variable in the Var List
+	// ### Calculate the hash table index
+	hkey = HashKey(LStrBuf(*name), LStrLen(*name));
+
+	// ### search in the var list
+	vp = hktbl[hkey].vlist;		// pointer to the first variable in the Var List
 	prev = NULL;					// pointer to the previous variable in the list
-	while(vp) {
-		if ( LStr_Cmp(name, vp->name) ) {
-			// the variable is found
-			if (prev)	prev->link			= vp->link;
-			else		hktbl[hkey].vlist	= vp->link;
-			return	Var_free_mem(vp, TRUE);
+	while (vp) {
+		if (LStr_Cmp(name, vp->name)) {
+			// *** the variable is found
+			// 1. remove from the var list
+			if (prev)	prev->link = vp->link;
+			else		hktbl[hkey].vlist = vp->link;
+			// 2. mark as deleted
+			vp->deleted = TRUE;
+			vp->delRefMS = MillisecsTimer();
+			if (!destroy) {
+				// 3. insert to the global Deleted Var List
+				vp->link = vm_DelVarList;
+				vm_DelVarList = vp;
+			}
+			// 4. release memory and exit
+			return	Var_free_mem(vp, destroy);
 		}
 		prev = vp;
-		vp  = vp->link;
+		vp = vp->link;
 	}
 	return noErr;
 }
+// <<< #CE_4.0.4 2026-12-15
 
 
-// ######################################################################
-// >>> #CE_3.0.2 2026-06-14 : moved to \include\VarMan\VMEngine_Routines.h
-/*
-__inline MgErr __fastcall Var_Copy( _VarInfo *dst, _VarInfo *src)
+// >>> #CE_4.0.4 2026-12-15
+// =====================================================
+// Delete all variables in a Hash Table
+// (move all variables to the global Deleted Var List)
+// =====================================================
+MgErr Var_Delete_All(_HashTableRec *hktbl, Bool32 destroy)
 {
-	dst->num	= src->num;
-	switch( dst->type = src->type) {
-		case VM_TYPE_DBL :
-		case VM_TYPE_IDXRANGE :	return noErr;
-	}
-	if ((dst->str) && (src->str))	// do not copy a string if either dst->str == NULL or src->str == NULL
-		return  LStr_Copy(dst->str, src->str);
-	return noErr;
-}
-*/
-
-// ######################################################################
-
-MgErr HashTable_destroy(_HashTableRec *hktbl)
-{
-	int32		i_ht=0, i_va=0;
-	_VarRecord	*vp, *vlist;
+	int32		i_ht = 0, i_va = 0;
+	_VarRecord* vp, * vlist;
 	MgErr		err = noErr, errtmp;
 
-	if (!hktbl) goto out;
-
 #if (VAR_ARRAY_SIZE > 0)
-	// ### release data in the var array
-	for (i_ht=0; i_ht < VAR_HASH_TABLE_SIZE; i_ht++) {
-		vp = &(hktbl[i_ht].varray[0]);
-		for (i_va=0; i_va < VAR_ARRAY_SIZE; i_va++, vp++) {
-			if (vp->name == NULL)		// if not used
-				continue;
-			if (errtmp = Var_free_mem(vp, FALSE))
-				err = errtmp;
-		}
-	}
+#error Array of Variables is not supported (VAR_ARRAY_SIZE > 0)
 #endif
-	// ### release the variable list
-	for (i_ht=0; i_ht < VAR_HASH_TABLE_SIZE; i_ht++) {
-		vlist = hktbl[i_ht].vlist;		// pointer to the first variable in the Var List
+
+	if (!hktbl)
+		return noErr;
+
+	// ### loop for the Hash Table entries
+	for (i_ht = 0; i_ht < VAR_HASH_TABLE_SIZE; i_ht++) {
+		vlist = hktbl[i_ht].vlist;		// pointer to the first variable in the current Var List
+		// *** delete all variables from the list
 		while (vlist) {
-			vp		= vlist;
-			vlist	= vlist->link;
-			if (errtmp = Var_free_mem(vp, TRUE))
+			// 1. remove from the Var List
+			vp = vlist;
+			vlist = vlist->link;
+			// 2. mark as deleted
+			vp->deleted = TRUE;
+			vp->delRefMS = MillisecsTimer();
+			if (!destroy) {
+				// 3. insert to the global Deleted Var List
+				vp->link = vm_DelVarList;
+				vm_DelVarList = vp;
+			}
+			// 4. release memory
+			if (errtmp = Var_free_mem(vp, destroy))
 				err = errtmp;
 		}
 		hktbl[i_ht].vlist = NULL;		// set the Var List empty!	[#CE_3.1.0 2026-09-16]
 	}
-out:
 	return err;
 }
-
+// <<< #CE_4.0.4 2026-12-15

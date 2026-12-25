@@ -115,10 +115,12 @@ CSE - Diagnose Statement.vi
 CSE - Execute Parsed Script.vi
 CSE - Execute Script (Basic).vi
 CSE - Get number of statements.vi
+CSE - Is Script Running.vi
 CSE - Link Error to Source Script.vi
 CSE - Link Source Script Line to Statements.vi
 CSE - Link Source Script Offset to Statement.vi
 CSE - Link Statement to Source Script.vi
+CSE - Max call chain depth.vi
 CSE - Not A CSE RefNum.vi
 CSE - Open Callback VI Reference.vi
 CSE - Parse Script.vi
@@ -507,6 +509,7 @@ VM - Context Names.vi
 VM - DBL Scalar.vi
 VM - Destroy Variable.vi
 VM - Get list of contexts.vi
+VM - Get metrics.vi
 VM - Initializing.vi
 VM - List of Aliases.vi
 VM - List of Variables.vi
@@ -533,6 +536,7 @@ VM3 - Variable Data Info.vi
 VM3 - Write Variables (ANY).vi
 VM3 - Write Variables (DBL).vi
 VM3 - Write Variables (STR).vi
+VM4 - Deleted Variables.vi
 vnidn() function
 vnstr() function
 vset() function

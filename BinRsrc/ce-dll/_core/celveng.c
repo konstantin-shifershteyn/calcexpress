@@ -65,10 +65,11 @@ BOOL WINAPI DllMain( 	HINSTANCE	hinstThisDLL,	// handle to DLL module
  
 // @@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
 
-static	char* about_win_title = "About " PRODUCT_NAME;
-static	char* about_product = PRODUCT_FULL_NAME;
-static	char* about_version = "Version " PRODUCT_VERSION " " PRODUCT_RELEASE " (" __DATE__ ")";
-static	char* about_copyright = COPYRIGHT;
+const	char	*about_win_title= "About " PRODUCT_NAME;
+const	char	*about_product	= PRODUCT_FULL_NAME;
+const	char	*about_version	= "Version " PRODUCT_VERSION " " PRODUCT_RELEASE " (" __DATE__ ")";
+const	char	*about_copyright= PRODUCT_COPYRIGHT".";
+const	char	*about_license	= PRODUCT_LICENSE".";
 
 // ================================================================
 // Returns TRUE
@@ -87,7 +88,7 @@ uInt32	__cdecl	cestub(void)
 int32	BuildMainAboutText(LStrHandle msg)
 {
 	// ***	Product name, version and copyright
-	return LStrPrintf(msg, (CStr)"%H%s\n%s\n\n%s\n", msg, about_product, about_version, about_copyright);
+	return LStrPrintf(msg, (CStr)"%H%s\n%s\n\n%s\n%s\n", msg, about_product, about_version, about_copyright, about_license);
 }
 
 // ========================================

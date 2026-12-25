@@ -119,12 +119,10 @@ enum {
 	opdsCmd_Dispose
 };
 
-// >>> #CE_3.0.5 2026-07-12
-//MgErr	OpdStack_NonIndexedOpdVarDataRef(_CE_Instance *ip, _Operand *opd_in, _Operand **val_out, LVBoolean *err_f, uInt32 *pVMLOCKFLAGS);
 #define	OPDVARDATAREF_NOLOCK	0
 #define	OPDVARDATAREF_LOCKSOFT	1
 #define	OPDVARDATAREF_LOCKHARD	2
-MgErr	OpdStack_OpdVarDataRef(_CE_Instance *ip, Bool32 enaVarRef, _Operand *opd_in, _OperandBase **val_out, LVBoolean *err_f, uInt32 *pVMLOCKFLAGS, uInt32 VMLOCKCODE);
-// <<< #CE_3.0.5 2026-07-12
+MgErr	Operand_VarDataRef(_CE_Instance *ip, Bool32 enaVarRef, _Operand *opd_in, _OperandBase **val_out, LVBoolean *err_f, uInt32 *pVMLock, uInt32 VMLock);
+MgErr	Operand_2VarsDataRef(_CE_Instance *ip, Bool32 isAssign, _Operand *Lopd, _OperandBase **lValue, _Operand *Ropd, _OperandBase **rValue, LVBoolean *err_f,	uInt32 *pVMLock1, uInt32 *pVMLock2);
 
 #endif

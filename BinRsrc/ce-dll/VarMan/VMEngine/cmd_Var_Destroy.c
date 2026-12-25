@@ -29,13 +29,12 @@ MgErr	vmCmd_Var_Destroy(
 
 	if ( _ParseNameAlias(name, &nai, TRUE, err_c))	{	// >>> #CE_3.0.2 2026-06-14
 		*err_f = LVTRUE;
-		goto out;	// err_f и err_c уже установлены
+		goto out;	// err_c is already set
 	}
 
 	if (!nai.flgName) {
-		// ===============================
-		// ***	Поиск переменной по алиасу
-		// ===============================
+		// ### If an alias is used
+		// ### Find the variable using the alias
 		if ( !(ap = Alias_Find(NULL, nai.pntAlias, nai.lenAlias)) ) {
 			*err_f	= LVTRUE;
 			*err_c	= VM_ERR_ALIAS_NOTFOUND;
@@ -45,8 +44,8 @@ MgErr	vmCmd_Var_Destroy(
 		idx  = ap->vcIndex;
 	}
 	else {
-		// Определить контекст
-		// ===================
+		// ### If no alias used
+		// ### Get the Variable Context index
 		if (*glob)	idx = CTBL_GBLIDX;
 		else		idx = ctbl_find_index(vch);
 		if (idx < 0) {
@@ -55,13 +54,14 @@ MgErr	vmCmd_Var_Destroy(
 		}
 	}
 
-	// Pointer to hash-table of the context
-//	hktbl = ((*ctbl)->data[idx]).hktbl;
-	hktbl = &(((*ctbl)->data[idx]).hktbl[0]);	// >>> #CE_3.1.0 2026-08-18
+	// ### get pointer to the Hash Table of the context
+	hktbl = &(((*vm_ctblHdl)->data[idx]).hktbl[0]);	// >>> #CE_3.1.0 2026-08-18
 
-	// уничтожить эл-т списка
-	// ======================
-	err = Var_Destroy(hktbl, name);
+	// ### Delete the variable 
+	err = Var_Delete(hktbl, name, FALSE);		// >>> #CE_4.0.4 2026-12-15
+
+	// ### Destroy pending deleted variables (conditionally)
+	varman_DelVarList_Clear(FALSE);			// >>> #CE_4.0.4 2026-12-15
 
 out:
 	VARMAN_UNLOCK_EXCLUSIVE();

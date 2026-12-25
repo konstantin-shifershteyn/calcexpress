@@ -87,6 +87,11 @@ MgErr __cdecl	viHistGet(
 	LVBoolean		errf = LVFALSE;
 	MgErr			err;
 
+// >>> #CE_4.0.4-r2 2026-12-18
+	if (__VC_ErrorIfOwned(vch, err_c, NULL))
+		return noErr;
+// <<< #CE_4.0.4-r2 2026-12-18
+
 	outInfo.type	= type;
 	outInfo.time	= time;
 	outInfo.data	= data;

@@ -12,22 +12,26 @@
 #include <lvsup\lvsup.h>
 
 #include <VarMan.h>
+#include <VMEngine.h>
 #include <VHistory.h>
 #include <VarInfo_Routines.h>
 #include <VMEngine_Routines.h>
 
-#include <VMEngine.h>
-
 
 // ------------- GLOBAL DATA ----------------------
-static	_AliasHashTable		aht[ALIAS_HASH_TABLE_SIZE];	// Global Hash Table for Aliases
-static	_CTableHandle		ctbl		= NULL;			// Handle to the Table of Variable Contexts
-static	_CTable				*ctblPnt	= NULL;			// Pointer to the Table of Variable Contexts
-static	int32				curHandle	= 0x00000000;
-		uInt32				_DelVarCnt	= 0;			// used to inform CE that variable(s) deleted and old variable pointers can be invalid [#CE_3.0.2 2026-06-19]
+__declspec(align(64))
+		SRWLOCK				vm_SRWLock = SRWLOCK_INIT;	// SRW Lock for "global" VarMan operations like creating/deleting VC, vars, etc. [#CE_3.0.2 2026-06-08]
+__declspec(align(64))
+static	_AliasHashTable		vm_aht[ALIAS_HASH_TABLE_SIZE];	// global Hash Table for Aliases
+__declspec(align(64))
+static	_CTableHandle		vm_ctblHdl	= NULL;			// Handle to the global Context Table (table of Variable Contexts)
+		_CTable			   *vm_ctblPnt	= NULL;			// Pointer to the global Context Table (table of Variable Contexts)
+static	int32				vm_curHandle = 0x00000000;	// global Varible Context Handle template
+__declspec(align(64))
+		_VarRecord		   *vm_DelVarList = NULL;		// global list of deleted variables (pending for destroy) [#CE_4.0.4 2026-12-15]
 //		CRITICAL_SECTION	ctblLock;					// DEPRECATED: 'Critical Section' lock for VarMan operations
-		SRWLOCK				VM_SRWLock;					// 'Slim Reader/Writer Lock' for cooperative access to VarMan operations [#CE_3.0.2 2026-06-08]
 // ------------------------------------------------
+
 
 #include "VM_Subr.c"
 
@@ -168,8 +172,39 @@ MgErr VMEngine(
 	return noErr;
 }
 
-// *********************** Initializing  ****************************
+// >>> #CE_4.0.4 2026-12-15
+// ############################################################
+// Destroys pending variables in the 'Deleted Var List'
+// ############################################################
+MgErr	varman_DelVarList_Clear(Bool32 forced)
+{
+	uInt32		ms;
+	_VarRecord	**vpp, *vp;
+	MgErr		err = noErr, errtmp;
 
+	ms = MillisecsTimer();
+
+	vpp = &vm_DelVarList;
+	vp	= *vpp;
+	while (vp) {
+		if (forced || (ms - vp->delRefMS > VM_DESTROY_VAR_TMO_MS)) {
+			*vpp = vp->link;
+//DbgPrintf(__FUNCTION__"(): destroy: '%H' (vch=%08x)", vp->name, vp->vchandle);
+			if (errtmp = Var_free_mem(vp, TRUE))
+				err = errtmp;
+		}
+		else {
+			vpp = &(vp->link);
+		}
+		vp = *vpp;
+	}
+	return err;
+}
+// <<< #CE_4.0.4 2026-12-15
+
+// ############################################################
+// Initializes VarMan
+// ############################################################
 MgErr	varman_Initializing(void)
 {
 	MgErr	err = noErr;
@@ -177,34 +212,39 @@ MgErr	varman_Initializing(void)
 	VARMAN_LOCK_CREATE();
 	VARMAN_LOCK_EXCLUSIVE();
 
-	curHandle = 0x00000000;
+	vm_curHandle  = 0x00000000;
+	vm_DelVarList = NULL;
 
-	AliasHashTable_Clear();		// первым
-	err = ContextTable_Init();	// вторым
+	AliasHashTable_Clear();		// 1-st
+	err = ContextTable_Init();	// 2-nd
 
 	VARMAN_UNLOCK_EXCLUSIVE();
 
 	return err;
 }
 
-// *********************** Finalizing  ****************************
-
+// ############################################################
+// Finilizes VarMan
+// ############################################################
 MgErr	varman_Finalizing(void)
 {
 	MgErr	err = noErr;
 
 	VARMAN_LOCK_EXCLUSIVE();
 
-	if (ctbl) {
+	if (vm_ctblHdl) {
 		err = ContextTable_Destroy();
-		err = AliasHashTable_DestroyAll();	// на всякий случай
-		ctbl = NULL;
-		curHandle = 0x00000000;
+		err = AliasHashTable_DestroyAll();	// spare case
+		vm_ctblHdl	= NULL;
+		vm_ctblPnt	= NULL;
+		vm_curHandle = 0x00000000;
 	}
+	// ### Destroy pending deleted variables (forcedly)
+	err = varman_DelVarList_Clear(TRUE);	// >>> #CE_4.0.4 2026-12-15
+	vm_DelVarList = NULL;
 
 	VARMAN_UNLOCK_EXCLUSIVE();
 	VARMAN_LOCK_DELETE();
 
 	return err;
 }
-

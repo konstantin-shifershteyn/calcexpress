@@ -118,14 +118,22 @@ QuickOut:	// don't modify *err_f !!!
 	// writerID can be overridden while execution by calling a relevant function within an expression/script
 	//ip->writerID = CalcPars->writerID;		// >>> #CE_3.0.7 2026-07-25
 
+// >>> #CE_4.0.4-r2 2026-12-18
+	if (CalcPars->privateVars) {
+		// ### mark Variable Context as busy
+		__VC_SetOwner(*VCHandle, ip->runnerID);
+	}
+// <<< #CE_4.0.4-r2 2026-12-18
+
 	// ### Call the CE Kernel to evaluate
 	// ----------------------------------
 	do {
-		ParEval.SetInPars	= TRUE;
-		ParEval.in_VCHandle	= *VCHandle;
-		ParEval.in_AutoVar	= CalcPars->autoVar;
-		ParEval.in_EnaCpx	= CalcPars->en_cpx;
-		ParEval.io_ExpIndex	= *Index;
+		ParEval.SetInPars		= TRUE;
+		ParEval.in_VCHandle		= *VCHandle;
+		ParEval.in_AutoVar		= (Bool32)CalcPars->autoVar;
+		ParEval.in_EnaCpx		= (Bool32)CalcPars->en_cpx;
+		ParEval.in_privateVars	= (Bool32)CalcPars->privateVars;	// [#CE_4.0.4-r2 2026-12-17]
+		ParEval.io_ExpIndex		= *Index;
 
 		err = cekrnl( CEK_CMD_Exec_Script, &ip, NULL, &ParEval, err_f);
 
@@ -138,7 +146,7 @@ QuickOut:	// don't modify *err_f !!!
 			*type	= OPTYPE_DBL;
 			goto out;
 		}
-		// *****  To perform evaluation again (from the beginning of script)
+		// ### Prepare to perform evaluation again (from the beginning of script)
 		*Index = 0;
 	} while (--(*RepeatCounter) > 0);
 
@@ -151,9 +159,16 @@ out:
 		CE_Error_LVMgErr(ip, err, err_f);
 	}
 
+// >>> #CE_4.0.4-r2 2026-12-18
+	if (CalcPars->privateVars) {
+		// ### mark Variable Context as unbusy
+		__VC_SetOwner(*VCHandle, 0);
+	}
+// <<< #CE_4.0.4-r2 2026-12-18
+
 // >>> #CE_4.0.3 2026-11-19
 	if (!(*NotEnd)) {
-		// ###  Mark the context as unbusy
+		// ### mark the CE Instance Context as unbusy
 		ip->runnerID = 0;
 	}
 // <<< #CE_4.0.3 2026-11-19

@@ -7,7 +7,7 @@
 
 
 // ========================================================
-// Расширенная функция определения значения переменной
+// Extended function for reading variable values
 // ========================================================
 // >>> #CE_3.0 2025-04-22
 // if 'par->str' is NULL, string data are not copied
@@ -17,7 +17,6 @@ MgErr	vmCmd_Var_GetValueEx(
 				LVBoolean			*glob,
 				LStrHandle			name,
 				_VarInfo			*par,
-				//uInt32			*writerID,
 				_VM_VI_WriteStats	*wrStats,		// >>> #CE_3.1.0-r6 2026-09-18
 				_VM_EXT_FUNC		*extfunc,	//extension function
 				void				*extdata,	//extension data
@@ -33,30 +32,24 @@ MgErr	vmCmd_Var_GetValueEx(
 	}
 	*err_c = VM_ERR_NOERROR;
 
-	VARMAN_LOCK_SHARED();		// >>> #CE_3.0.2 2026-06-08
-	//	EnterCriticalSection( &ctblLock );
 
-	// *** найти переменную
-// >>> #CE_3.0.2 2026-06-08
+	// *** find the variable
 	if ( vp = __GetVarPointer(vch, glob, name, NULL, err_c) ) {
-		//*err_f	= LVFALSE;
+		VARMAN_LOCK_VARIABLE(vp, FALSE);		// >>> #CE_4.0.4 2026-12-11
 		if (extfunc)	err = extfunc(name, &(vp->inf), par, extdata, err_f, err_c);
 		else			err = Var_Copy( par, &(vp->inf));
-		//if (writerID)
-		//	*writerID = vp->writerID;		// >>> #CE_3.1.0 2026-08-22
 		if (wrStats)
 			__ReadVarWritingStats(vp, wrStats);
+		VARMAN_UNLOCK_VARIABLE(vp, FALSE);		// >>> #CE_4.0.4 2026-12-11
 	}
-	else *err_f	= LVTRUE;
-// <<< #CE_3.0.2 2026-06-08
-
-	VARMAN_UNLOCK_SHARED();		// >>> #CE_3.0.2 2026-06-08
-	//	LeaveCriticalSection( &ctblLock );
+	else {
+		*err_f	= LVTRUE;
+	}
 	return err;
 }
 
 // ========================================================
-// Простая функция определения значения переменной
+// Simplified function for reading variable values
 // ========================================================
 // >>> #CE_3.0 2025-04-22
 // if 'par->str' is NULL, string data are not copied
@@ -66,7 +59,6 @@ MgErr	vmCmd_Var_GetValue(
 				LVBoolean			*glob,
 				LStrHandle			name,
 				_VarInfo			*par,
-				//uInt32			*writerID,		// >>> #CE_3.1.0 2026-08-22
 				_VM_VI_WriteStats	*wrStats,		// >>> #CE_3.1.0-r6 2026-09-18
 				LVBoolean			*err_f,
 				uInt16				*err_c )
@@ -80,22 +72,16 @@ MgErr	vmCmd_Var_GetValue(
 	}
 	*err_c = VM_ERR_NOERROR;
 
-	VARMAN_LOCK_SHARED();		// >>> #CE_3.0.2 2026-06-08
-	//	EnterCriticalSection( &ctblLock );
-
-	// *** найти переменную и скопировать значение
-// >>> #CE_3.0.2 2026-06-08
+	// *** find the variable and copy its value
 	if (vp = __GetVarPointer(vch, glob, name, NULL, err_c)) {
-		//*err_f	= LVFALSE;
+		VARMAN_LOCK_VARIABLE(vp, FALSE);		// >>> #CE_4.0.4 2026-12-11
 		err = Var_Copy( par, &(vp->inf));
-		//if (writerID)
-		//	*writerID = vp->writerID;		// >>> #CE_3.1.0 2026-08-22
 		if (wrStats)
 			__ReadVarWritingStats(vp, wrStats);
+		VARMAN_UNLOCK_VARIABLE(vp, FALSE);		// >>> #CE_4.0.4 2026-12-11
 	}
-	else *err_f	= LVTRUE;
-// <<< #CE_3.0.2 2026-06-08
-	VARMAN_UNLOCK_SHARED();		// >>> #CE_3.0.2 2026-06-08
-	//	LeaveCriticalSection( &ctblLock );
+	else {
+		 *err_f	= LVTRUE;
+	}
 	return err;
 }

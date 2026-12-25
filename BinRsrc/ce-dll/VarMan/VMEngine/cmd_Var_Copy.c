@@ -8,14 +8,15 @@
 
 #define	VM_DST_ERR_OFFSET	1000	// influences CE variable functions + online help
 
+// >>> #CE_4.0.4 2026-12-16 : REVAMPED
 MgErr	vmCmd_Var_Copy(
 				_VM_2Var_Info	*vars,
 				uInt32			writerID,		// >>> #CE_3.0.7 2026-07-23
 				LVBoolean		*err_f,
 				uInt16			*err_c )
 {
-	_VarRecord	*dvp;
-	_VarInfo	*src, *dst;
+	_VarRecord	*svp = NULL, *dvp = NULL;
+	_VarInfo	*src = NULL, *dst = NULL;
 	LVBoolean	glob;
 	MgErr		err = noErr;
 
@@ -25,65 +26,75 @@ MgErr	vmCmd_Var_Copy(
 	}
 	*err_c = VM_ERR_NOERROR;
 
-	VARMAN_LOCK_EXCLUSIVE();
-
-	// ------------------------------
-	// *** search for source variable
-	// ------------------------------
+	// ### find the source variable
 	glob = (vars->src_vch == -1);
-	if ( !(dvp = __GetVarPointer(vars->src_vch, &glob, vars->src_name, NULL, err_c))) {
-		*err_f	= LVTRUE;
-		goto out;			// err_f и err_c уже установлены
+	if (!(svp = __GetVarPointer(vars->src_vch, &glob, vars->src_name, NULL, err_c))) {
+		*err_f = LVTRUE;
+		return err;			// err_c is already set
 	}
-	src = &(dvp->inf);
+	src = &(svp->inf);
 
-	// -----------------------------------
-	// *** search for destination variable
-	// -----------------------------------
-	glob	= (vars->dst_vch == -1);
-	if ( dvp = __GetVarPointer(vars->dst_vch, &glob, vars->dst_name, NULL, err_c)) {
-		//*err_f	= LVFALSE;
-		dst = &(dvp->inf);
-
-		// *** сравнить типы переменных
-		if (src->type == dst->type) {
-			err = Var_Copy(dst, src);			// скопировать если типы совпадают
-			dvp->writerID = writerID;			// >>> #CE_3.1.0 2026-08-20
-			__UpdateVarWritingTimeNow(dvp);		// >>> #CE_3.1.0-r6 2026-09-17
-			if (dvp->hist)
-				_VHistory_AddCurValue(dvp);
-		}
-		else {									// ошибка если разные типы
-			*err_c = VM_ERR_VAR_INVTYPE;
-			*err_f = LVTRUE;
-		}
-		goto out;
+	// ### find the destination variable
+	glob = (vars->dst_vch == -1);
+	if (!(dvp = __GetVarPointer(vars->dst_vch, &glob, vars->dst_name, NULL, err_c))) {
+		*err_f = LVTRUE;
+		goto create_dst;
 	}
-	*err_f	= (*err_c != 0);
+	dst = &(dvp->inf);
 
-	// ----------------------------------------
-	// *** If destination variable is not found
-	// ----------------------------------------
+	// ### check for the same variable condition
+	if (dvp == svp) {
+		// *** if the same variable, just update var properties
+		VARMAN_LOCK_VARIABLE(dvp, TRUE);	// lock the target variable
+		dvp->writerID = writerID;
+		__UpdateVarWritingTimeNow(dvp);
+		if (dvp->hist)
+			_VHistory_AddCurValue(dvp);
+		VARMAN_UNLOCK_VARIABLE(dvp, TRUE);	// unlock the target variable
+		return err;
+	}
+	// ### check the datatypes
+	if (src->type != dst->type) {
+		// *** error if different datatypes
+		*err_c = VM_ERR_VAR_INVTYPE;
+		*err_f = LVTRUE;
+		return err;
+	}
+	// ### copy the source variable to the target variable
+	VARMAN_LOCK_VARIABLE(svp, FALSE);		// lock the source variable (shared)
+	VARMAN_LOCK_VARIABLE(dvp, TRUE);		// lock the target variable (exclusive)
+	err = Var_Copy(dst, src);				// copy
+	dvp->writerID = writerID;
+	__UpdateVarWritingTimeNow(dvp);
+	if (dvp->hist)
+		_VHistory_AddCurValue(dvp);
+	VARMAN_UNLOCK_VARIABLE(dvp, TRUE);		// unlock the target variable (exclusive)
+	VARMAN_UNLOCK_VARIABLE(svp, FALSE);		// unlock the source variable (shared)
+	return err;
+
+	// ### The destination variable doesn't exist, create it if allowed
+create_dst:
 	if ((*err_c == VM_ERR_VAR_NOTFOUND) && vars->enaCreate) {
-
-		// *** если не нашли и можно создать, то создать
+		// *** if the 'not found' error and it's allowed to create
 		*err_f	= LVFALSE;
-//		*err_c	= 0;
-		glob	= (vars->dst_vch == -1);
-		err = __varCreate_CmdX(	vars->dst_vch,
-					&glob,
-					vars->dst_name,
-					src,
-					writerID, NULL,
-					NULL, NULL,
-					NULL,
-					err_f, err_c);
+		*err_c	= 0;
+		glob = (vars->dst_vch == -1);
+		VARMAN_LOCK_EXCLUSIVE();				// lock VarMan to create the target variable
+		VARMAN_LOCK_VARIABLE(svp, FALSE);		// lock the source variable (shared)
+		// *** create the target variable and copy the source variable to it
+		err = __varCreate_CmdX(vars->dst_vch,
+			&glob,
+			vars->dst_name,
+			src,
+			writerID, NULL,
+			NULL, NULL,
+			NULL,
+			err_f, err_c);
+		VARMAN_UNLOCK_VARIABLE(svp, FALSE);		// unlock the source variable (shared)
+		VARMAN_UNLOCK_EXCLUSIVE();				// unlock VarMan
 	}
-	if (*err_f)	{	// err_f и err_c уже установлены
+	if (*err_f) {
 		*err_c += VM_DST_ERR_OFFSET;
 	}
-out:
-	VARMAN_UNLOCK_EXCLUSIVE();
-
 	return err;
 }

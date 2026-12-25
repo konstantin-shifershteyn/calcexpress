@@ -6,7 +6,7 @@
  * ********************************************************************* */
 
 
-void	__fill_VarInfoReport(_VarRecord *vp, _VarInfoReport *vir);
+void	__fill_VarInfoReport(_VarRecord *vp, _VarInfoReport *vir);	// the body is in this file
 
 // ====================================
 MgErr vmCmd_Var_InfoList(	int32		vch,
@@ -32,53 +32,53 @@ MgErr vmCmd_Var_InfoList(	int32		vch,
 	}
 	*err_c = VM_ERR_NOERROR;
 
-	VARMAN_LOCK_SHARED();		// >>> #CE_3.0.2 2026-06-08
-	//	EnterCriticalSection( &ctblLock );
-
 	dout->type = VM_TYPE_STR;
 	dout->num  = 0;			// it will contain number of records
 
 	if (name) {
 		// =========================================================================
-		// ***	If name is specified, make report for single variable (may be alias)
+		// ###	If name is specified, make report for single variable (may be alias)
 		// =========================================================================
 		if( vp = __GetVarPointer(vch, glob, name, &vcIndex, err_c)) {
-			//*err_f	= LVFALSE;
-			// если нет ошибки, если же есть, то vir уже содержит заглушку
-			// выход по ошибке не делаем !!!
+			// *** if the variable is found
+			VARMAN_LOCK_VARIABLE(vp, FALSE);						// >>> #CE_4.0.4 2026-12-10
 			if (vcIndex == CTBL_GBLIDX)
 					vir.vch = -1;
-			else	vir.vch = ((*ctbl)->data[vcIndex]).key;	// vc handle
+			else	vir.vch = ((*vm_ctblHdl)->data[vcIndex]).key;	// vc handle
 			__fill_VarInfoReport(vp, &vir);		// fill record
+			VARMAN_UNLOCK_VARIABLE(vp, FALSE);						// >>> #CE_4.0.4 2026-12-10
 		}
-		else *err_f	= LVTRUE;
-
+		else {
+			// *** if not found, vir already contains the stub data
+			// *** do not exit on error !!!
+			*err_f	= LVTRUE;
+		}
 		lenTotal = VInfo_To_CString( NULL, &vir);	// calc string length
 
 		// ***	Allocate memory for output string (dout->str may contain NULL)
 		if (err = LStr_SetSizeOrCreate(&(dout->str), lenTotal))
-			goto out;
+			return err;	//goto out;
 
 		// ***	fill output string
 		lenTotal = VInfo_To_CString(LStrBuf(*(dout->str)), &vir);
 		// ---
 		dout->num = numTotal = 1;
-		goto out;
+		return err;	//goto out;
 	}
 
 	// ===========================================================
-	// ***	Make report for all variables of the specified context
+	// ###	Make report for all variables of the specified context
 	// ===========================================================
+
+	VARMAN_LOCK_SHARED();	// >>> #CE_4.0.4 2026-12-15
 
 	// ***	find context
-	// =================
 	if ( (vcIndex = Get_Context_Index_SG(vch, *glob, err_c)) < 0 ) {
 		*err_f = LVTRUE;
-		goto out;	// err_f и err_c уже установлены
+		goto out;	// err_c is already set
 	}
 
-//	hktbl	= ((*ctbl)->data[vcIndex]).hktbl;
-	hktbl	= &(((*ctbl)->data[vcIndex]).hktbl[0]);		// >>> #CE_3.1.0 2026-08-18
+	hktbl	= &(((*vm_ctblHdl)->data[vcIndex]).hktbl[0]);		// >>> #CE_3.1.0 2026-08-18
 
 	vir.vch	= *glob ? -1 : vch;		// -1 if global context
 
@@ -100,7 +100,9 @@ MgErr vmCmd_Var_InfoList(	int32		vch,
 				//vp = &(hktbl[i_ht].varray[i_va]);
 				if (vp->name == NULL)		// if not used
 					continue;
+				VARMAN_LOCK_VARIABLE(vp, FALSE);						// >>> #CE_4.0.4 2026-12-10
 				__fill_VarInfoReport(vp, &vir);		// fill record
+				VARMAN_UNLOCK_VARIABLE(vp, FALSE);						// >>> #CE_4.0.4 2026-12-10
 				len = VInfo_To_CString(pnt, &vir);	//
 				if (pnt)
 					pnt  += len;
@@ -111,7 +113,9 @@ MgErr vmCmd_Var_InfoList(	int32		vch,
 #endif
 			// ### run through the var list
 			for( vp = hktbl[i_ht].vlist; vp; vp = vp->link ) {
+				VARMAN_LOCK_VARIABLE(vp, FALSE);						// >>> #CE_4.0.4 2026-12-10
 				__fill_VarInfoReport(vp, &vir);		// fill record
+				VARMAN_UNLOCK_VARIABLE(vp, FALSE);						// >>> #CE_4.0.4 2026-12-10
 				len = VInfo_To_CString(pnt, &vir);	//
 				if (pnt)
 					pnt  += len;
@@ -133,8 +137,7 @@ MgErr vmCmd_Var_InfoList(	int32		vch,
 	}
 	dout->num  = numTotal;	// number of records
 out:
-	VARMAN_UNLOCK_SHARED();		// >>> #CE_3.0.2 2026-06-08
-	//	LeaveCriticalSection( &ctblLock );
+	VARMAN_UNLOCK_SHARED();	// >>> #CE_4.0.4 2026-12-15
 	return err;
 }
 

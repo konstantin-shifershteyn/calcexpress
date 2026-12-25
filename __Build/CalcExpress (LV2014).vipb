@@ -1,7 +1,7 @@
-<VI_Package_Builder_Settings Version="2018" Created_Date="2026-10-12 08:35:53" Modified_Date="2026-12-03 18:36:45" Creator="kostya" Comments="" ID="5016818ed49a1d88d120f2d00f61df3f">
+<VI_Package_Builder_Settings Version="2018" Created_Date="2026-10-12 08:35:53" Modified_Date="2026-12-25 13:00:39" Creator="kostya" Comments="" ID="e7e653b62634261d1b28be578b769d8b">
   <Library_General_Settings>
     <Package_File_Name>calcexpress</Package_File_Name>
-    <Library_Version>4.0.3.147</Library_Version>
+    <Library_Version>4.1.0.148</Library_Version>
     <Auto_Increment_Version>false</Auto_Increment_Version>
     <Library_Source_Folder>..\__Deploy\LV 14.0</Library_Source_Folder>
     <Library_Output_Folder>..\__Packaged</Library_Output_Folder>
@@ -56,7 +56,24 @@ The complete CalcExpress help manual can be accessed at any time via the &lt;b&g
       <Copyright>Copyright (c) 2000-2026, Konstantin Shifershteyn</Copyright>
       <Packager>Konstantin Shifershteyn</Packager>
       <URL>https://github.com/konstantin-shifershteyn/calcexpress</URL>
-      <Release_Notes>
+      <Release_Notes>&lt;b&gt;VERSION 4.1.0&lt;/b&gt;
+* Major revamp to improve the performance of the Variable Manager and script engine:
+  - Variable management is significantly better optimized for multithreaded applications.
+  - New per-variable synchronization reduces cross-thread contention, speeding up script execution.
+  - Added an option to bypass synchronization when variables do not need to be shared, further accelerating script execution.
+  - Optimized variable statistics collection speeds up variable writes.
+* VIs:
+  - Updated multiple CalcExpress, CSE, and Variable Manager VIs.
+  - Added a new 'Private Variables' option to CalcExpress and CSE VIs to accelerate execution when variables are not shared.
+  - Added new Variable Manager VIs.
+* VarMan Spy:
+  - Updated to support the new Variable Manager features.
+* Examples:
+  - Added new example VIs demonstrating parallel script execution and variable sharing.
+  - Updated several existing example VIs.
+* Help
+  - Updated for new and modified VIs.
+
 &lt;b&gt;VERSION 4.0.3&lt;/b&gt;
 * Multiple updates to improve the stability and usability of the script engine, including (but not limited to):
   - Protection against infinite recursive script calls.

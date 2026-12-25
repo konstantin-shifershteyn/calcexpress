@@ -72,7 +72,7 @@ td.Col2  { padding:2pt 2pt 2pt 5pt; valign:top; border:1px solid black; }
 <tr><td class="Col1">7001</td><td class="Col2"><b>Invalid variable type.</b> The actual type of the specified variable differs from either the expected or the explicitly specified type.</td></tr>
 <tr><td class="Col1">7002</td><td class="Col2"><b>Variable not found.</b> A variable with the specified name does not exist in the given Variable Context.</td></tr>
 <tr><td class="Col1">7003</td><td class="Col2"><b>Variable already exists.</b> The specified name is not unique. The target Variable Context already contains a variable with this name.</td></tr>
-<tr><td class="Col1">7004</td><td class="Col2"><b><Invalid context handle.</b> The specified Variable Context handle is invalid.</td></tr>
+<tr><td class="Col1">7004</td><td class="Col2"><b>Invalid context handle.</b> The specified Variable Context handle is invalid.</td></tr>
 <tr><td class="Col1">7005</td><td class="Col2"><b>Input error.</b> Typically, this error is never returned by top-level VarMan VIs.</td></tr>
 <tr><td class="Col1">7006</td><td class="Col2"><b>Invalid data format.</b> VarMan encountered a mismatch between the variable data type and the format of the data stored within it. This typically occurs due to the misuse of low-level VarMan VIs or an incorrect value format returned by a FuncVI</td></tr>
 <tr><td class="Col1">7007</td><td class="Col2"><b>No history attached. </b>The specified variable does not have a history attached.</td></tr>
@@ -91,6 +91,7 @@ td.Col2  { padding:2pt 2pt 2pt 5pt; valign:top; border:1px solid black; }
 <tr><td class="Col1">7020</td><td class="Col2"><b>Generic error.</b> A miscellaneous error occurred. Potential causes include insufficient system resources, exceeding the maximum allowed number of open Variable Contexts, or an expired evaluation/demo session.</td></tr>
 <tr><td class="Col1">7021</td><td class="Col2"><b>Memory full.</b> Insufficient system memory to complete the requested operation.</td></tr>
 <tr><td class="Col1">7022</td><td class="Col2"><b>Unrecognized LabVIEW manager error.</b> The LabVIEW manager returned an error that could not be handled.</td></tr>
+<tr><td class="Col1">7023</td><td class="Col2"><b>Variable Context busy.</b> Variable Context is currently in private use by a CalcExpress or CSE instance.</td></tr>
 </table>
 <p>&nbsp;</p>
 <p>&nbsp;</p>
@@ -111,7 +112,7 @@ td.Col2  { padding:2pt 2pt 2pt 5pt; valign:top; border:1px solid black; }
 <tr><td class="Col1">1</td><td class="Col2"><b>Invalid variable type.</b> The actual type of the specified variable differs from either the expected or the explicitly specified type.</td></tr>
 <tr><td class="Col1">2</td><td class="Col2"><b>Variable not found.</b> A variable with the specified name does not exist in the given Variable Context.</td></tr>
 <tr><td class="Col1">3</td><td class="Col2"><b>Variable already exists.</b> The specified name is not unique. The target Variable Context already contains a variable with this name.</td></tr>
-<tr><td class="Col1">4</td><td class="Col2"><b><Invalid context handle.</b> The specified Variable Context handle is invalid.</td></tr>
+<tr><td class="Col1">4</td><td class="Col2"><b>Invalid context handle.</b> The specified Variable Context handle is invalid.</td></tr>
 <tr><td class="Col1">5</td><td class="Col2"><b>Input error.</b> Typically, this error is never returned by top-level VarMan VIs.</td></tr>
 <tr><td class="Col1">6</td><td class="Col2"><b>Invalid data format.</b> VarMan encountered a mismatch between the variable data type and the format of the data stored within it. This typically occurs due to the misuse of low-level VarMan VIs or an incorrect value format returned by a FuncVI</td></tr>
 <tr><td class="Col1">7</td><td class="Col2"><b>No history attached. </b>The specified variable does not have a history attached.</td></tr>
@@ -130,6 +131,7 @@ td.Col2  { padding:2pt 2pt 2pt 5pt; valign:top; border:1px solid black; }
 <tr><td class="Col1">20</td><td class="Col2"><b>Generic error.</b> A miscellaneous error occurred. Potential causes include insufficient system resources, exceeding the maximum allowed number of open Variable Contexts, or an expired evaluation/demo session.</td></tr>
 <tr><td class="Col1">21</td><td class="Col2"><b>Memory full.</b> Insufficient system memory to complete the requested operation.</td></tr>
 <tr><td class="Col1">22</td><td class="Col2"><b>Unrecognized LabVIEW manager error.</b> The LabVIEW manager returned an error that could not be handled.</td></tr>
+<tr><td class="Col1">23</td><td class="Col2"><b>Variable Context busy.</b> Variable Context is currently in private use by a CalcExpress or CSE instance.</td></tr>
 </table>
 <p>&nbsp;</p>
 <p>&nbsp;</p>

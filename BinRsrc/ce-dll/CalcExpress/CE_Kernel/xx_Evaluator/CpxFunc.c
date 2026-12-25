@@ -7,9 +7,8 @@
 
 
 // ========================================================================================
-// ===================  Выполняет операции с не Numeric аргументами  ======================
+// Executes operations on datatypes other than DBL Scalar
 // ========================================================================================
-
 MgErr CpxOperation(	_CE_Instance	*ip,
 					_Operation		*op,
 					_OperandBase	*Lopd,
@@ -20,7 +19,7 @@ MgErr CpxOperation(	_CE_Instance	*ip,
 
 //	if (*err_f)	return noErr;
 
-	// Если Запрещены такие операции
+	// ### if operations are not allowed for not DBL Scalars
 	if (!(ip->procPars.en_cpx)) {
 		err = CE_Error(ip, "Operand(s) must be a Numeric scalar", NULL,NULL);
 		*err_f = LVTRUE;
@@ -34,98 +33,90 @@ MgErr CpxOperation(	_CE_Instance	*ip,
 
 	return err;
 }
-// ========================================================================================
-// ======================  ОБРАБОТЧИК ОПЕРАЦИЙ С 1-м АРГУМЕНТОМ  ==========================
-// ========================================================================================
 
+// ========================================================================================
+// Executes unary operations and functions of one argument
+// ========================================================================================
 MgErr	op_opd1(_CE_Instance	*ip,
 				_op_dbl			exec_dbl,
 				_op_cdb			exec_cdb,
-				_OperandBase	*arg,		// Указатель на обрабытываемую структуру
+				_OperandBase	*arg,		// pointer to the operand value
 				LVBoolean		*err_f)
 {
 	_dbl_operand	opinfo;
 	Bool32			itComplex;
 	MgErr			err = noErr;
 
-	itComplex		= FALSE;	// признак комплексного операнда
-	opinfo.alloc	= FALSE;	// массив не выделен
-	opinfo.erMsg	= NULL;		// нет ошибок
+	itComplex		= FALSE;	// complex numbers
+	opinfo.alloc	= FALSE;	// array is not allocated
+	opinfo.erMsg	= NULL;		// no error
 
-	// ================================
-	// Определить обрабатываемые данные
-	// ================================
+	// ### Determine properties of the operand
+	// ==================================
 	if (arg->type == OPTYPE_DBL) {
 		opinfo.ResType	= OPTYPE_DBL;
 		opinfo.nDims	= 0;
 		opinfo.size1	= opinfo.size2 = 1;
 		opinfo.scalar	= arg->num;
 	}
-	else 	if (_prepare_operand( arg, &opinfo, &itComplex)) {
+	else {
+		if (_prepare_operand( arg, &opinfo, &itComplex)) {
 			opinfo.erMsg = "Invalid operand datatype";
 			goto end_proc;
 		}
-
-	// ===========================
-	// ===  Вызов обработчика  ===
-	// ===========================
+	}
+	// ### Call the executor function
+	// ===================================
 	if (itComplex)	err = exec_cdb( &opinfo );
 	else			err = exec_dbl( &opinfo );
 
 end_proc:
-	arg->type = opinfo.ResType;	// ===  СОХРАНИТЬ ТИП РЕЗУЛЬТАТА
-	arg->num  = opinfo.scalar;	// сохранить DBL scalar
+	// ### save the result datatype and scalar value
+	arg->type = opinfo.ResType;
+	arg->num  = opinfo.scalar;
 
 	// =============================
-	// Если выполняли выделение памяти под результат, то скопировать
-	// результат и освободить память.
+	// ### If we allocated memory to calculate the resulting value,
+	// ### copy the data to the result and release memory.
+	// ### (it's possible if the argument and the result have different datatype, size or dimensionality.
 	// -----------------------------
-	// Это возможно в случае если тип, размер или размерность
-	// результата и аргумента отличаются.
-	// Как пример - функции комплексных чисел
-	// -----------------------------
-	// Если выделение не выполнялось, то результат уже на месте или DBL scalar.
+	// ### If no allocation done, the result is already on the place
 	// =============================
 	if (opinfo.alloc) {
 		_save_array( &opinfo, &(arg->str));	// сохранить
 		DSDisposePtr(opinfo.array);		// освободить
 	}
 
-	// =====================================
-	// ===  если ошибка этапа выполнения ===
-	// =====================================
+	// ### if a runtime error occurred
 	if (opinfo.erMsg) {
 		err = CE_Error( ip, "%s", (LStrHandle)opinfo.erMsg, NULL );
 		*err_f = LVTRUE;
 	}
-
 	return err;
 }
 
 // ============================================================================================
-// =====================  ОБРАБОТЧИК МАТ. ОПЕРАЦИЙ С 2-мя АРГУМЕНТАМИ  ========================
+// Executes binary operations and functions of two arguments
 // ============================================================================================
-
 MgErr	op_opd2(_CE_Instance	*ip,
 				_op_dbl			exec_dbl,
 				_op_cdb			exec_cdb,
-				_OperandBase	*arg1,		//Указатель на левый операнд
-				_OperandBase	*arg2,		//Указатель на правый операнд
+				_OperandBase	*arg1,		// pointer to the 1-st argument (left-hand operand) value
+				_OperandBase	*arg2,		// pointer to the 2-nd argument (right-hand operand) value
 				LVBoolean		*err_f)
 {
 	MgErr			err = noErr;
-	_OperandBase	*res;		// Указатель на имя ф-ии, он-же и результат
+	_OperandBase	*res;		// pointer to the result
 	_dbl_operand	in1, in2, out;
 	Bool32			itComplex;
 
-	itComplex = FALSE;
-	in1.alloc = in2.alloc = out.alloc = FALSE;	// массивы не выделены
-	out.erMsg = NULL;				// сообщения об ошибках нет
+	itComplex = FALSE;			// complex numbers
+	in1.alloc = in2.alloc = out.alloc = FALSE;	// arrays are not allocated
+	out.erMsg = NULL;			// no error
 
-	res  = arg1;
+	res  = arg1;		// left-hand operand is also the result
 
-	// ==================================
-	// Определить параметры 1-го операнда
+	// ### Determine properties of the 1-st operand
 	// ==================================
 	if (arg1->type == OPTYPE_DBL) {
 		in1.ResType	= OPTYPE_DBL;
@@ -133,11 +124,11 @@ MgErr	op_opd2(_CE_Instance	*ip,
 		in1.size1	= in1.size2 = 1;
 		in1.scalar	= arg1->num;
 	}
-	else	if (_prepare_operand( arg1, &in1, &itComplex))
+	else {
+		if (_prepare_operand( arg1, &in1, &itComplex))
 			goto bad_operand;
-
-	// ==================================
-	// Определить параметры 2-го операнда
+	}
+	// ### Determine properties of the 2-nd operand
 	// ==================================
 	if (arg2->type == OPTYPE_DBL) {
 		in2.ResType	= OPTYPE_DBL;
@@ -151,33 +142,34 @@ bad_operand:
 		goto end_proc;
 	}
 
-	// =========================================
-	// 	Вызов обработчика
-	// =========================================
+	// ### Call the executor function
+	// ===================================
 	if (itComplex)	err = exec_cdb( &in1, &in2, &out);
 	else			err = exec_dbl( &in1, &in2, &out);
 
-
-	// Этот фрагмент преднамеренно отличается от аналогичного
-	// в функции одного аргумента !!!
-	// Если выделение не выполнялось, то результат уже на месте.
-	// ==========================
+	// ===================================
+	// ### If we allocated memory to calculate the resulting value,
+	// ### copy the data to the result and release memory.
+	// ### (it's possible if the argument(s) and the result have different datatype, size or dimensionality.
+	// -----------------------------
+	// ### If no allocation done, the result is already on the place
+	// ===================================
 	res->num = out.scalar;
 	if (out.ResType != OPTYPE_DBL)
 		if (out.alloc)
 			_save_array( &out, &(res->str));
 
 end_proc:
-	// ===  СОХРАНИТЬ ТИП РЕЗУЛЬТАТА
+	// ### save the result datatype
 	res->type = out.ResType;
 
-	// ===  если ошибка этапа выполнения
+	// ### if a runtime error occurred
 	if (out.erMsg) {
 		err = CE_Error( ip, "%s", (LStrHandle)out.erMsg, NULL );
 		*err_f = LVTRUE;
 	}
-//out:
-	//освободить память под массивы
+
+	// ### release allocated memory
 	if (in1.alloc)	DSDisposePtr(in1.array);
 	if (in2.alloc)	DSDisposePtr(in2.array);
 	if (out.alloc)	DSDisposePtr(out.array);
@@ -186,11 +178,12 @@ end_proc:
 }
 
 // =================================================================================
-// ВНИМАНИЕ !!! Таблицы упорядочены в порядке кодов операций
+// ### ATTENTION ###
+// The tables below are sorted in the order of operation codes (Operators.h)
 // =================================================================================
-_OpsNames	op1_names[] =
+const	_OpsNames	op1_names[] =
 {
-//	Имя операции	isAssign
+//	op_name			,isAssign
 //	----------------------------------------
 	{ "'!'"			, FALSE	, _lnot_dbl	, ___noCpx_a1	}
 ,	{ "'~'"			, FALSE	, _bnot_dbl	, ___noCpx_a1	}
@@ -204,9 +197,9 @@ _OpsNames	op1_names[] =
 // <<< #CE_3.0 2025-03-18
 };
 
-_OpsNames	op2_names[] =
+const	_OpsNames	op2_names[] =
 {
-//	Имя операции	isAssign
+//	op_name		,isAssign
 //	----------------------------------------
 	{ "'*='"	,TRUE	, _mul_dbl	, _mul_cdb		} ,
 	{ "'*'"		, FALSE	, _mul_dbl	, _mul_cdb		} ,

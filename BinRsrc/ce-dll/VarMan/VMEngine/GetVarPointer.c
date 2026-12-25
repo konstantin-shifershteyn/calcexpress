@@ -25,9 +25,9 @@ _VarRecord * __fastcall __GetVarPointer(
 	}
 
 	if (!nai.flgName) {
-		// ===============================
-		// ***	Поиск переменной по алиасу
-		// ===============================
+		// =====================================
+		// ### Find the variable using its alias
+		// =====================================
 		if ( !(ap = Alias_Find(NULL, nai.pntAlias, nai.lenAlias)) ) {
 			*err_c	= VM_ERR_ALIAS_NOTFOUND;
 			return NULL;
@@ -39,25 +39,29 @@ _VarRecord * __fastcall __GetVarPointer(
 //		return ap->var;
 	}
 
-	// ==============================
-	// ***	Поиск переменной по имени
-	// ==============================
+	// ====================================
+	// ### Find the variable using its name
+	// ====================================
 
 	// ***	calc the context index in the context table
 	if ( (vcIdx = Get_Context_Index(vch, (*glob != 0), err_c)) < 0 )
-		return NULL;	// err_f и err_c уже установлены
+		return NULL;	// err_c is already set
 
 	hkey	= HashKey(nai.pntName, nai.lenName);
 
 val_vlist:
-//	hktbl	= ((*ctbl)->data[vcIdx]).hktbl;
-//	hktbl	= (ctblPnt->data[vcIdx]).hktbl;		// >>> #CE_3.1.0 2026-08-15
-	hktbl	= &((ctblPnt->data[vcIdx]).hktbl[0]);	// >>> #CE_3.1.0 2026-08-18
+	hktbl	= &((vm_ctblPnt->data[vcIdx]).hktbl[0]);	// >>> #CE_3.1.0 2026-08-18
 
 
 	// ### search for var name
-	if (!(vp = Var_FindName(&(hktbl[hkey]), nai.pntName, nai.lenName)) ) {
-		// if not found
+	if (!(vp = Var_FindName(&(hktbl[hkey]), nai.pntName, nai.lenName)) || vp->deleted) {	// [#CE_4.0.4 2026-12-10]
+		// *** if variable is not found
+// >>> #CE_4.0.4 2026-12-15
+		if (vp && vp->deleted) {
+			vp->delRefMS = MillisecsTimer();
+		}
+// <<< #CE_4.0.4 2026-12-15
+
 		if ((*glob) && (vcIdx != CTBL_GBLIDX)) {
 			// *** initiate search in the global context
 			vcIdx = CTBL_GBLIDX;

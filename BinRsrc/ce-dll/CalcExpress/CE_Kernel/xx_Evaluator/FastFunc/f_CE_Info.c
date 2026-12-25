@@ -16,7 +16,7 @@ const	char *	ceinf_EmptyStr	= "";
 const	char *	ceinf_ErrMsg	= "Invalid parameter datatype (scalar expected)";
 
 const	char *	ceinf_product	= PRODUCT_FULL_NAME ", ver. " PRODUCT_VERSION " " PRODUCT_RELEASE;
-const	char *	ceinf_copyright	= COPYRIGHT;
+const	char *	ceinf_copyright	= PRODUCT_COPYRIGHT;
 const	char *	ceinf_maketime	= "Engine DLL built time: " __DATE__ ", " __TIME__;
 
 

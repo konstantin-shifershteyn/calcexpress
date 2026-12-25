@@ -25,20 +25,15 @@ MgErr vmCmd_History_Create(	int32			vch,
 	}
 	*err_c = VM_ERR_NOERROR;
 
-	VARMAN_LOCK_EXCLUSIVE();
-
-	// ------------------------------
-	// *** search for the variable
-	// ------------------------------
+	// ### find the variable
 	glob = (vch == -1) ? LVTRUE : LVFALSE;
 	if ( !(vp = __GetVarPointer(vch, &glob, name, NULL, err_c))) {
 		*err_f	= LVTRUE;
-		goto out;			// err_f и err_c уже установлены
+		return noErr;		// err_c is already set
 	}
+	VARMAN_LOCK_VARIABLE(vp, TRUE);			// >>> #CE_4.0.4 2026-12-11
 	err = _VHistory_Create(vp, histPars, enaWriterIDs, err_f, err_c);
-out:
-	VARMAN_UNLOCK_EXCLUSIVE();
-
+	VARMAN_UNLOCK_VARIABLE(vp, TRUE);		// >>> #CE_4.0.4 2026-12-11
 	return	err;
 }
 
@@ -60,69 +55,24 @@ MgErr vmCmd_History_Destroy(	int32		vch,
 	}
 	*err_c = VM_ERR_NOERROR;
 
-	VARMAN_LOCK_EXCLUSIVE();
-
-	// ------------------------------
-	// *** search for the variable
-	// ------------------------------
+	// ### find the variable
 	glob = (vch == -1) ? LVTRUE : LVFALSE;
 	if ( !(vp = __GetVarPointer(vch, &glob, name, NULL, err_c))) {
 		*err_f	= LVTRUE;
-		goto out;			// err_f и err_c уже установлены
+		return noErr;			// err_c is already set
 	}
+	VARMAN_LOCK_VARIABLE(vp, TRUE);		// >>> #CE_4.0.4 2026-12-11
 	if (!(vp->hist)) {
 		*err_f = LVTRUE;
 		*err_c = VM_ERR_HIST_NOHISTORY;
-		goto out;
 	}
-	err = _VHistory_Destroy(vp);
-out:
-	VARMAN_UNLOCK_EXCLUSIVE();
-
+	else {
+		err = _VHistory_Destroy(vp);
+	}
+	VARMAN_UNLOCK_VARIABLE(vp, TRUE);		// >>> #CE_4.0.4 2026-12-11
 	return	err;
 }
 
-/*
-// ========================================
-// "Save Value to History" command executor
-// ========================================
-MgErr vmCmd_History_Save(	int32		vch,
-							LStrHandle	name,
-							LVBoolean	*err_f,
-							uInt16		*err_c )
-{
-	_VarRecord	*vp;
-	LVBoolean	glob;
-	MgErr		err = noErr;
-
-	if (*err_f) {
-		*err_c = VM_ERR_INPUTERROR;
-		return noErr;
-	}
-	*err_c = VM_ERR_NOERROR;
-
-	VARMAN_LOCK_EXCLUSIVE();
-
-	// ------------------------------
-	// *** search for the variable
-	// ------------------------------
-	glob = (vch == -1) ? LVTRUE : LVFALSE;
-	if ( !(vp = __GetVarPointer(vch, &glob, name, NULL, err_c))) {
-		*err_f	= LVTRUE;
-		goto out;			// err_f и err_c уже установлены
-	}
-	if (!(vp->hist)) {
-		*err_f = LVTRUE;
-		*err_c = VM_ERR_HIST_NOHISTORY;
-		goto out;
-	}
-	err = _VHistory_AddCurValue(vp);
-out:
-	VARMAN_UNLOCK_EXCLUSIVE();
-
-	return	err;
-}
-*/
 
 // ========================================
 // "Access History" command executor
@@ -145,30 +95,25 @@ MgErr vmCmd_History_Access(	int32			vch,
 	}
 	*err_c = VM_ERR_NOERROR;
 
-	VARMAN_LOCK_SHARED();
-	//VARMAN_LOCK_EXCLUSIVE();
-
-	// ------------------------------
-	// *** search for the variable
-	// ------------------------------
+	// ### find the variable
 	glob = (vch == -1) ? LVTRUE : LVFALSE;
 	if ( !(vp = __GetVarPointer(vch, &glob, name, NULL, err_c))) {
 		*err_f	= LVTRUE;
-		goto out;			// err_f и err_c уже установлены
+		return noErr;			// err_c is already set
 	}
+	VARMAN_LOCK_VARIABLE(vp, FALSE);		// >>> #CE_4.0.4 2026-12-11
+
 	if (!(vp->hist)) {
 		*err_f = LVTRUE;
 		*err_c = VM_ERR_HIST_NOHISTORY;
-		goto out;
 	}
-	if (hasWrID_out) {
-		*hasWrID_out = (vp->hist->writerIDs != NULL ? LVTRUE : LVFALSE);		// >>> #CE_3.1.0 2026-08-23
+	else {
+		if (hasWrID_out) {
+			*hasWrID_out = (vp->hist->writerIDs != NULL ? LVTRUE : LVFALSE);		// >>> #CE_3.1.0 2026-08-23
+		}
+		err = extFunc(vp->hist, extData, err_f, err_c);
 	}
-	err = extFunc(vp->hist, extData, err_f, err_c);
-out:
-	VARMAN_UNLOCK_SHARED();
-	//VARMAN_UNLOCK_EXCLUSIVE();
-
+	VARMAN_UNLOCK_VARIABLE(vp, FALSE);		// >>> #CE_4.0.4 2026-12-11
 	return	err;
 }
 
@@ -191,25 +136,21 @@ MgErr vmCmd_History_Reset(	int32		vch,
 	}
 	*err_c = VM_ERR_NOERROR;
 
-	VARMAN_LOCK_EXCLUSIVE();
-
-	// ------------------------------
-	// *** search for the variable
-	// ------------------------------
+	// ### find the variable
 	glob = (vch == -1) ? LVTRUE : LVFALSE;
 	if ( !(vp = __GetVarPointer(vch, &glob, name, NULL, err_c))) {
 		*err_f	= LVTRUE;
-		goto out;			// err_f и err_c уже установлены
+		return noErr;			// err_c is already set
 	}
+	VARMAN_LOCK_VARIABLE(vp, TRUE);		// >>> #CE_4.0.4 2026-12-11
 	if (!(vp->hist)) {
 		*err_f = LVTRUE;
 		*err_c = VM_ERR_HIST_NOHISTORY;
-		goto out;
 	}
-	err = _VHistory_Reset(vp);
-out:
-	VARMAN_UNLOCK_EXCLUSIVE();
-
+	else {
+		err = _VHistory_Reset(vp);
+	}
+	VARMAN_UNLOCK_VARIABLE(vp, TRUE);		// >>> #CE_4.0.4 2026-12-11
 	return	err;
 }
 
@@ -232,24 +173,20 @@ MgErr vmCmd_History_Config(	int32			vch,
 	}
 	*err_c = VM_ERR_NOERROR;
 
-	VARMAN_LOCK_EXCLUSIVE();
-
-	// ------------------------------
-	// *** search for the variable
-	// ------------------------------
+	// ### find the the variable
 	glob = (vch == -1) ? LVTRUE : LVFALSE;
 	if ( !(vp = __GetVarPointer(vch, &glob, name, NULL, err_c))) {
 		*err_f	= LVTRUE;
-		goto out;			// err_f и err_c уже установлены
+		return noErr;			// err_c is aready set
 	}
+	VARMAN_LOCK_VARIABLE(vp, TRUE);		// >>> #CE_4.0.4 2026-12-11
 	if (!(vp->hist)) {
 		*err_f = LVTRUE;
 		*err_c = VM_ERR_HIST_NOHISTORY;
-		goto out;
 	}
-	err = _VHistory_Config(vp, hpars);
-out:
-	VARMAN_UNLOCK_EXCLUSIVE();
-
+	else {
+		err = _VHistory_Config(vp, hpars);
+	}
+	VARMAN_UNLOCK_VARIABLE(vp, TRUE);		// >>> #CE_4.0.4 2026-12-11
 	return	err;
 }

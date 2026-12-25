@@ -61,7 +61,7 @@ MgErr __fastcall	__operand_dispose(_Operand *op)
 }
 
 // -----------------------------------------------
-// Функция подготавливает элементы стека операндов
+// Operates on elements in the Operand Stack
 // -----------------------------------------------
 MgErr __fastcall	OpdStack_ActOperands(
 				_CE_Instance	*ip,
@@ -79,15 +79,15 @@ MgErr __fastcall	OpdStack_ActOperands(
 
 		switch (action) {
 
-		case opdsCmd_Prepare :	// выделить память под строку
+		case opdsCmd_Prepare :	// allocates the string value
 			err = __operand_prepare(ep);
 			break;
 
-		case opdsCmd_FreeMem :	// уменьшить память под строку
+		case opdsCmd_FreeMem :	// empties the string value
 			err = __operand_decrease(ep);
 			break;
 
-		case opdsCmd_Dispose :	// освободить память под строку
+		case opdsCmd_Dispose :	// destroys the string
 			err = __operand_dispose(ep);
 			break;
 		}
@@ -99,9 +99,9 @@ out:
 
 // ======================================================================================
 
-// ==============================
-// Функция создает стек операндов
-// ==============================
+// -------------------------------
+// Creates the Operand Stack array
+// -------------------------------
 MgErr __fastcall	OpdStack_CreateStack( _CE_Instance *ip)
 {
 	MgErr		err = noErr;
@@ -123,7 +123,7 @@ out:
 }
 
 // ---------------------------------
-// функция уничтожает стек операндов
+// Destroys the Operand Stack array
 // ---------------------------------
 MgErr	__fastcall	OpdStack_DestroyStack(	_CE_Instance	*ip )
 {
@@ -131,10 +131,10 @@ MgErr	__fastcall	OpdStack_DestroyStack(	_CE_Instance	*ip )
 
 	if (!(ip->OpdStk)) goto out;
 
-	// разрушить элементы стека
+	// ### destroy elements
 	err = OpdStack_ActOperands(ip, opdsCmd_Dispose, 0, OpdStack_Size(ip));
 
-	// разрушить стек
+	// ### destroy the array
 	err = DSDisposeHandle(ip->OpdStk);
 out:
 	ip->OpdStkDat = NULL;		// >>> #CE_3.0.2 2026-06-20
@@ -145,7 +145,7 @@ out:
 }
 
 // ---------------------------------------
-// функция изменяет размер стека операндов
+// Resizes the Operand Stack array
 // ---------------------------------------
 MgErr	__fastcall	OpdStack_ResizeStack( _CE_Instance *ip, int32 newsize )
 {
@@ -157,7 +157,7 @@ MgErr	__fastcall	OpdStack_ResizeStack( _CE_Instance *ip, int32 newsize )
 
 //DbgPrintf(__FUNCTION__"(): %s - %d\n", newsize < size ? "compress" : " expand ", newsize);
 
-	// *** Если массив уменьшается, то освободить не нужные LStrHandle
+	// ### If the array decreases, release unused elements
 	if (newsize < size) {
 		err = OpdStack_ActOperands(ip, opdsCmd_Dispose, newsize, size);
 	}
@@ -169,7 +169,7 @@ MgErr	__fastcall	OpdStack_ResizeStack( _CE_Instance *ip, int32 newsize )
 	ip->OpdStkDat = &((*(ip->OpdStk))->data[0]);		// >>> #CE_3.0.2 2026-06-20
 	ip->OpdStkLen = newsize;							// >>> #CE_3.0.2 2026-06-20
 
-	// *** Если массив расширяется, то подготовить новые операнды
+	// ### If the array expands, prepare new elements
 	if (newsize > size) {
 		err = OpdStack_ActOperands(ip, opdsCmd_Prepare, size, newsize);
 	}
@@ -177,9 +177,9 @@ out:
 	return err;
 }
 
-// ========================================
-// функция добавляет один элемент в стек
-// ========================================
+// ------------------------------------
+// Adds an element to the Operand Stack
+// ------------------------------------
 MgErr __fastcall	OpdStack_PUSH( _CE_Instance *ip, _Operand *el)
 {
 	MgErr	err;
@@ -191,7 +191,7 @@ MgErr __fastcall	OpdStack_PUSH( _CE_Instance *ip, _Operand *el)
 //if (el->str == NULL)	DbgPrintf(__FUNCTION__"(): op->str == NULL, type == %d\n", el->type);
 	ip->OpdNum += 1;
 	if (ip->OpdNum >= OpdStack_Size(ip)) {
-		// ***  Если таблица заполнена, то расширить
+		// ### if the array is full, extend it
 		if (err = OpdStack_ResizeStack(ip, OpdStack_Size(ip) + OPDSTACK_BLKSIZE))
 			goto out;
 	}
@@ -203,7 +203,7 @@ MgErr __fastcall	OpdStack_PUSH( _CE_Instance *ip, _Operand *el)
 	_IndexInfo_ResetIndexation(el);	
 	// <<< #CE_3.0.5 2026-07-16
 
-	// ***  заполнить элемент таблицы
+	// ### fill in the top element
 	err = copy_operand( el, OpdStack_EPnt(ip, ip->OpdNum) );
 
 //	_IndexInfo_ResetIndexation(el);		// >>> #CE_3.0.4 2026-07-05
@@ -211,33 +211,35 @@ out:
 	return err;
 }
 
-// >>> #CE_3.0 2025-04-21
-// ================================================
-// if operand is Identifier, check existanse of respective variable
-// ================================================
+// #######################################################
+// >>> #CE_4.0.4-r2 2026-12-20 : REVAMPED
+// if operand is an Identifier, check existanse of respective variable
 Bool32	__fastcall	OpdStack_VerifyOperand(	_CE_Instance *ip, _Operand *opd, LVBoolean *err_f)
 {
 	_VarInfo	*vip;
 	Bool32		fGood = TRUE;
 
 	if (opd->type == OPTYPE_IDENT) {
-//DbgPrintf(__FUNCTION__"(): '%H'\n", getIdentString(opd));
-		VARMAN_LOCK_SHARED();
-
 		fGood = GetPointerToVariable2( ip, &vip, opd, err_f, NULL);		// >>> #CE_3.0.2 2026-06-19
-
-		VARMAN_UNLOCK_SHARED();
+		if (fGood) {
+			fGood = !(__VarInfoPnt_To_VarRecordPnt(vip)->deleted);
+		}
 	}
-//else DbgPrintf(__FUNCTION__"(): CONST\n");
 	return fGood;
 }
-// <<< #CE_3.0 2025-04-21
+// <<< #CE_4.0.4-r2 2026-12-20 : REVAMPED
 
 // #######################################################
-// >>> #CE_3.0.5 2026-07-12
-MgErr	OpdStack_OpdVarDataRef(_CE_Instance *ip, Bool32 enaVarRef, _Operand *opd_in, _OperandBase **val_out, LVBoolean *err_f, uInt32 *pVMLOCKFLAGS, uInt32 VMLOCKCODE)
+// >>> #CE_4.0.4-r2 2026-12-20 : REVAMPED
+// Used to get pointer to the operand value
+MgErr	Operand_VarDataRef(	_CE_Instance	*ip,
+								Bool32			enaVarRef,
+								_Operand		*opd_in,
+								_OperandBase	**val_out,
+								LVBoolean		*err_f,
+								uInt32			*pVMLock,
+								uInt32			VMLock)
 {
-	uInt32			vmlock = 0;
 	_OperandBase	*vip;
 	MgErr			err = noErr;
 
@@ -246,33 +248,110 @@ MgErr	OpdStack_OpdVarDataRef(_CE_Instance *ip, Bool32 enaVarRef, _Operand *opd_i
 	if (opd_in->type != OPTYPE_IDENT)
 		return noErr;
 
-	if (*pVMLOCKFLAGS == OPDVARDATAREF_NOLOCK) {
-		*pVMLOCKFLAGS |= VMLOCKCODE;
-		if      (VMLOCKCODE == OPDVARDATAREF_LOCKSOFT)	VARMAN_LOCK_SHARED();
-		else if (VMLOCKCODE == OPDVARDATAREF_LOCKHARD)	VARMAN_LOCK_EXCLUSIVE();
-	}
+	// ### the code below runs for variables only
+	// ==========================================
 
 	if (IsOperandIndexed(opd_in)) {
-		// !!! Copy indexed variable value !!!
+		// --------------------
+		// ### indexed variable
+		// --------------------
+		// !!! copy indexed variable value !!!
 		if ( GetPointerToIndexedVar2(ip, &vip, opd_in, err_f)) {
+			if ((VMLock != OPDVARDATAREF_NOLOCK) && (*pVMLock == OPDVARDATAREF_NOLOCK)) {
+				*pVMLock |= VMLock;
+				CE_VARMAN_LOCK_VARIABLE(ip, __VarInfoPnt_To_VarRecordPnt(vip), VMLock == OPDVARDATAREF_LOCKHARD);
+			}
 			err = GetIndexedValue(ip, vip, *val_out, opd_in->iip, err_f);
 		}
-		goto out;
 	}
-	// *** not-indexed variable
-	if (GetPointerToVariable2(ip, &vip, opd_in, err_f, NULL)) {
-//		if (enaVarRef && (opd_in->type != OPTYPE_DBL)) {
-		if (enaVarRef) {
-			// !!! don't copy variable value !!!
-			*val_out = vip;
-//DbgPrintf("use VarRef '%H'\n", getIdentString(opd_in));
-		}
-		else {
-			// !!! Copy variable value !!!
-			err = Var_Copy(	*val_out, vip);
+	else {
+		// ------------------------
+		// ### not indexed variable
+		// ------------------------
+		if (GetPointerToVariable2(ip, &vip, opd_in, err_f, NULL)) {
+			if ((VMLock != OPDVARDATAREF_NOLOCK) && (*pVMLock == OPDVARDATAREF_NOLOCK)) {
+				*pVMLock |= VMLock;
+				CE_VARMAN_LOCK_VARIABLE(ip, __VarInfoPnt_To_VarRecordPnt(vip), VMLock == OPDVARDATAREF_LOCKHARD);
+			}
+			if (enaVarRef) 	*val_out = vip;		// !!! don't copy variable value !!!
+			else			err = Var_Copy(	*val_out, vip);	// !!! Copy variable value !!!
 		}
 	}
-out:
 	return err;
 }
-// <<< #CE_3.0.5 2026-07-12
+// <<< #CE_4.0.4-r2 2026-12-20 : REVAMPED
+
+
+// #######################################################
+// >>> #CE_4.0.4-r2 2026-12-20
+// Used to get pointers to values of two operands
+MgErr	Operand_2VarsDataRef(
+				_CE_Instance	*ip,
+				Bool32			isAssign,
+				_Operand		*Lopd,
+				_OperandBase	**lValue,
+				_Operand		*Ropd,
+				_OperandBase	**rValue,
+				LVBoolean		*err_f,
+				uInt32			*pVMLock1,
+				uInt32			*pVMLock2
+			)
+{
+	uInt32		vmlock = 0;
+	_VarInfo	*vip1 = NULL, *vip2 = NULL;
+	MgErr		err = noErr;
+
+	*lValue = (_OperandBase*)Lopd;
+	*rValue = (_OperandBase*)Ropd;
+
+	// ### the left-hand operand
+	if (Lopd->type == OPTYPE_IDENT) {
+		if (IsOperandIndexed(Lopd))
+				GetPointerToIndexedVar2(ip, &vip1, Lopd, err_f);
+		else	GetPointerToVariable2(ip, &vip1, Lopd, err_f, NULL);
+		if (*err_f)
+			return err;
+	}
+
+	// ### the right-hand operand
+	if (Ropd->type == OPTYPE_IDENT) {
+		if (IsOperandIndexed(Ropd))
+				GetPointerToIndexedVar2(ip, &vip2, Ropd, err_f);
+		else	GetPointerToVariable2(ip, &vip2, Ropd, err_f, NULL);
+		if (*err_f)
+			return err;
+	}
+
+	// ### lock variables
+	// ### left-hand variable is locked exclusively when an assignment operator
+	// ### right-hand variable is always locked shared 
+	if (vip1)	*pVMLock1 = (isAssign ? OPDVARDATAREF_LOCKHARD : OPDVARDATAREF_LOCKSOFT);
+	if (vip2)	*pVMLock2 = OPDVARDATAREF_LOCKSOFT;
+	if (vip1 && vip2)	CE_VARMAN_LOCK_2VARIABLES(ip, __VarInfoPnt_To_VarRecordPnt(vip1), isAssign, __VarInfoPnt_To_VarRecordPnt(vip2), FALSE);
+	else if (vip1)		CE_VARMAN_LOCK_VARIABLE(ip, __VarInfoPnt_To_VarRecordPnt(vip1), isAssign);
+	else if (vip2)		CE_VARMAN_LOCK_VARIABLE(ip, __VarInfoPnt_To_VarRecordPnt(vip2), FALSE);
+
+	if (vip1) {
+		if (IsOperandIndexed(Lopd)) {
+			err = GetIndexedValue(ip, vip1, *lValue, Lopd->iip, err_f);
+		}
+		else {
+			if (isAssign)	*lValue = vip1;					// !!! don't copy variable value !!!
+			else			err = Var_Copy(*lValue, vip1);	// !!! Copy variable value !!!
+		}
+		if (err || *err_f)
+			return err;
+	}
+	if (vip2) {
+		if (IsOperandIndexed(Ropd)) {
+			err = GetIndexedValue(ip, vip2, *rValue, Ropd->iip, err_f);
+		}
+		else {
+			*rValue = vip2;					// !!! don't copy variable value !!!
+		}
+//		if (err || *err_f)
+//			return err;
+	}
+	return err;
+}
+// <<< #CE_4.0.4-r2 2026-12-20

@@ -139,10 +139,12 @@ vi_CSE_-_Diagnose_Statement.html
 vi_CSE_-_Execute_Parsed_Script.html
 vi_CSE_-_Execute_Script_(Basic).html
 vi_CSE_-_Get_number_of_statements.html
+vi_CSE_-_Is_Script_Running.html
 vi_CSE_-_Link_Error_to_Source_Script.html
 vi_CSE_-_Link_Source_Script_Line_to_Statements.html
 vi_CSE_-_Link_Source_Script_Offset_to_Statement.html
 vi_CSE_-_Link_Statement_to_Source_Script.html
+vi_CSE_-_Max_call_chain_depth.html
 vi_CSE_-_Not_A_CSE_RefNum.html
 vi_CSE_-_Open_Callback_VI_Reference.html
 vi_CSE_-_Parse_Script.html
@@ -210,6 +212,7 @@ vi_VM3_-_Variable_Data_Info.html
 vi_VM3_-_Write_Variables_(ANY).html
 vi_VM3_-_Write_Variables_(DBL).html
 vi_VM3_-_Write_Variables_(STR).html
+vi_VM4_-_Deleted_Variables.html
 vi_VM_-_1D_Array_of_CDB.html
 vi_VM_-_1D_Array_of_DBL.html
 vi_VM_-_1D_Array_of_Strings.html
@@ -226,6 +229,7 @@ vi_VM_-_Context_Names.html
 vi_VM_-_DBL_Scalar.html
 vi_VM_-_Destroy_Variable.html
 vi_VM_-_Get_list_of_contexts.html
+vi_VM_-_Get_metrics.html
 vi_VM_-_Initializing.html
 vi_VM_-_List_of_Aliases.html
 vi_VM_-_List_of_Variables.html

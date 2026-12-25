@@ -48,25 +48,23 @@ MgErr	_size_common(	_CE_Instance	*ip,
 	_VarInfo*	vip;
 	MgErr		err = noErr;
 
-//	arg = &((*(ip->OpdStk))->data[ip->OpdNum]);	// указатель на аргумент
-	arg = OpdStack_EPnt(ip, ip->OpdNum);	// >>> #CE_3.0.2 2026-06-13 : указатель на аргумент
+	arg = OpdStack_EPnt(ip, ip->OpdNum);	// pointer to the function argument
 
 	size = subset;		// !!!			// !!!
 
-	// Определение значения переменной
 	if (arg->type == OPTYPE_IDENT) {
-
+		// ### if the argument is a variable name, get the variable value
 		if (!IsOperandIndexed(arg)) {
 			// ### if not indexed variable
-			VARMAN_LOCK_SHARED();
 			if (GetPointerToVariable2(ip, &vip, arg, err_f, NULL)) {		// >>> #CE_3.0.2 2026-06-19
 				// If success
+				CE_VARMAN_LOCK_VARIABLE(ip, __VarInfoPnt_To_VarRecordPnt(vip), FALSE);		// >>> #CE_4.0.4 2026-12-10
 				size = _get_obj_size(vip, subset);
+				CE_VARMAN_UNLOCK_VARIABLE(ip, __VarInfoPnt_To_VarRecordPnt(vip), FALSE);		// >>> #CE_4.0.4 2026-12-10
 			}
-			VARMAN_UNLOCK_SHARED();
 			goto out;
 		}
-		// we need to get a value of the indexed variable
+		// ### we need to get a value of the indexed variable
 		err = GetVariable(ip, arg, (_OperandBase*)arg, err_f);
 	}
 	size = _get_obj_size((_OperandBase*)arg, size);

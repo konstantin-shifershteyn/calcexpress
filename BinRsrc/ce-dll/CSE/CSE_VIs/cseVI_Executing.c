@@ -30,6 +30,7 @@ typedef	struct {
 	int32		pause_ms;		// delay in ms (not used here)
 	LVBoolean	autoVar;		// Enable auto creation of variables
 	LVBoolean	en_cpx;			// Enable complex arithmetic
+	LVBoolean	privateVars;	// [#CE_4.0.4-r2 2026-12-17]
 } _ExecParams;
 
 // -------------------------------------------------------
@@ -242,8 +243,14 @@ exit_hard_err:
 // <<< #CE_4.0.3 2026-11-20
 
 	// ************************
-	iCSE->rtlRunMode = RunMode;
-	iCSE->rtlCallee  = NULL;		// pointer to a called CSE instance
+	iCSE->rtlRunMode	= RunMode;
+	iCSE->rtlCallee		= NULL;						// pointer to a called CSE instance
+	iCSE->privateVars	= execParams->privateVars;	// >>> #CE_4.0.4-r2 2026-12-17
+// >>> #CE_4.0.4-r2 2026-12-18
+	if (iCSE->privateVars) {
+		__VC_SetOwner(*expVCHandle, iCSE->runnerID);	// mark Variable Context as busy
+	}
+// <<< #CE_4.0.4-r2 2026-12-18
 	// ************************
 
 	// ---------------------------------------------
@@ -276,10 +283,12 @@ exit_hard_err:
 	// ----------------------------------------
 	// ***  Prepare parameters for CE Evaluator
 	// ----------------------------------------
-	ParEval.SetInPars	= TRUE;
-	ParEval.in_VCHandle	= *expVCHandle;
-	ParEval.in_AutoVar	= execParams->autoVar;
-	ParEval.in_EnaCpx	= execParams->en_cpx;
+	ParEval.SetInPars		= TRUE;
+	ParEval.in_VCHandle		= *expVCHandle;
+	ParEval.in_AutoVar		= execParams->autoVar;
+	ParEval.in_EnaCpx		= execParams->en_cpx;
+//	ParEval.in_privateVars	= execParams->privateVars;	// [#CE_4.0.4-r2 2026-12-17]
+
 	ParEval.io_ExpIndex	= *expIdx;
 
 	// ----------------------------------------
@@ -435,6 +444,7 @@ EvalExpression:
 	pe->ip->procPars.en_cpx	= ParEval.in_EnaCpx  ? BitTRUE : BitFALSE;
 	pe->ip->writerID		= iCSE->writerID;		// >>> #CE_3.0.7 2026-07-25
 	pe->ip->runnerID		= iCSE->runnerID;		// >>> #CE_4.0.3 2026-11-20
+	pe->ip->privateVars		= iCSE->privateVars;	// >>> #CE_4.0.4-r2 2026-12-17
 	iCSE->pCeCancelTag		= &(pe->ip->CancelTag);	// >>> #CE_4.0.3 2026-11-29
 	err = CEKernel_Evaluator(pe->ip, &ParEval, &errf);
 //	pe->ip->runnerID		= 0;					// >>> #CE_4.0.3 2026-11-20
@@ -578,6 +588,11 @@ out:
 	// --------------------------------
 	CSE_Context_UnlockReliable(iCSE);
 
+// >>> #CE_4.0.4-r2 2026-12-18
+	if (iCSE->privateVars) {
+		__VC_SetOwner(*expVCHandle, 0);		// mark Variable Context as unbusy
+	}
+// <<< #CE_4.0.4-r2 2026-12-18
 	return err;
 }
 

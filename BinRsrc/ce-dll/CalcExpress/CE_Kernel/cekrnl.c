@@ -122,6 +122,7 @@ MgErr	__cdecl	cekrnl(
 			ip->VCHandle		=  ParEval->in_VCHandle;
 			ip->procPars.autoVar= (ParEval->in_AutoVar != 0);
 			ip->procPars.en_cpx	= (ParEval->in_EnaCpx  != 0);
+			ip->privateVars		=  ParEval->in_privateVars;		// [#CE_4.0.4-r2 2026-12-17]
 		}
 		ParEval->out_NotEnd		= FALSE;
 		ParEval->out_NumOfFuncArgs	= 0;

@@ -6,119 +6,44 @@
  * ********************************************************************* */
 
 
-#include <VMEngine_Constants.h>
+#include <VMEngine_VC.h>
 
-int32	__fastcall	ctbl_find_free 	(void);
-MgErr	__fastcall	ctbl_free_el	(int32 idx);
-
-// ################################################
-
-
-// =============================================
-// Вычисляет новый уникальный handle по индексу.
-// Корректирует шаблон curHandle
-// =============================================
-__inline int32 ctbl_new_handle(int32 index)
-{
-	curHandle = (curHandle + CTBL_HANDLE_INC) & CTBL_HANDLE_MASK;
-	if (!curHandle)
-		curHandle = CTBL_HANDLE_INC;	// *** NEW : It prevents zero handle that can occur if index == 0
-	return (curHandle | (index & CTBL_INDEX_MASK) );
-}
-// =============================
-// проверяет свободен-ли элемент
-// =============================
-__forceinline  Bool32 ctbl_is_el_free(int32 idx)
-{
-	return (ctblPnt->data[idx].key == -1);		// >>> #CE_3.0.2 2026-06-18
-}
-// =============================================
-// Определяет индекс элемента таблицы контекстов
-// по handle. Выполняет проверку и возвращает -1
-// при ошибочном handle.
-// =============================================
-__inline int32 ctbl_find_index(int32 handle)
-{
-	int32	index;
-	if (handle > 0) {
-// >>> #CE_3.0.2 2026-06-18
-		index = CTBL_INDEX(handle);
-		if (index < ctblPnt->dimSize)
-			if (ctblPnt->data[index].key == handle)
-				return index;
-// <<< #CE_3.0.2 2026-06-18
-	}
-	return -1;
-}
-// =============================================
-// Определяет индекс элемента таблицы контекстов
-// по handle. Если handle неверный, то возвращает
-// индекс глобльного контекста если разрешено,
-// или  -1, в противном случае
-// =============================================
-__forceinline int32	__fastcall Get_Context_Index( int32 handle, Bool32 enaGlobal, uInt16 *err_c)
-{
-	int32	idx;
-	if ( (idx = ctbl_find_index(handle)) < 0) {
-		if (enaGlobal) {
-			idx = CTBL_GBLIDX;
-		}
-		else {
-			*err_c = VM_ERR_CTX_INVHANDLE;
-			return -1;	//__ER__;
-		}
-	}
-	return idx;
-}
-
-// =============================================
-// Определяет индекс элемента таблицы контекстов
-// по handle. Выполняет проверку и возвращает -1
-// при ошибочном handle. Если ЯВНО указано, то
-// возвращает индекс глобального контекста.
-// =============================================
-__inline int32	Get_Context_Index_SG( int32 handle, LVBoolean global, uInt16 *err_c)
-{
-	int32	idx;
-	if (global)
-		return	CTBL_GBLIDX;
-	if ((idx = ctbl_find_index(handle)) < 0) {
-		*err_c = VM_ERR_CTX_INVHANDLE;
-		return -1;	//__ER__;
-	}
-	return idx;
-}
-
-
-
-// ###########################################################
 
 // --------------------------------------------
-// Функция заполняет элемент в таблице контекстов
+// Calculates the unique VC Handle from the VC index
+// updates the global 'curHandle' template
 // --------------------------------------------
-MgErr ctbl_fill_el(int32 idx, int32 handle, LStrHandle Creator, int32 lifetime)
+int32 ctbl_new_handle(int32 index)
+{
+	vm_curHandle = (vm_curHandle + CTBL_HANDLE_INC) & CTBL_HANDLE_MASK;
+	if (!vm_curHandle)
+		vm_curHandle = CTBL_HANDLE_INC;	// *** NEW : It prevents zero handle that can occur if index == 0
+	return (vm_curHandle | (index & CTBL_INDEX_MASK) );
+}
+
+// --------------------------------------------
+// Fills the given Variable Context (element of the Context Table)
+// --------------------------------------------
+MgErr ctbl_fill_el(int32 idx, int32 vch, LStrHandle Creator, int32 lifetime)
 {
 	_CTableEl	*cxp;
 	 MgErr		err = noErr;
 
-	cxp = &((*ctbl)->data[idx]);
+	cxp = &((*vm_ctblHdl)->data[idx]);
 
 	// ***	init
-	cxp->vcName		= NULL;
-	cxp->Creator	= NULL;
-
-	// ***	store VC Handle
-	cxp->key		= handle;
-
-	// ***	store context's life time
+	cxp->key		= vch;
 	cxp->LifeTime	= lifetime;
+	cxp->ownerID	= 0;		// >>> #CE_4.0.4-r2 2026-12-18
 
 	// *** allocate LStr for name of creator
+	cxp->Creator = NULL;
 	if (Creator)	err = LStr_CopyOrCreate(&(cxp->Creator), Creator);
 	else			err = LStr_Create(&(cxp->Creator), 0);
 	if (err)	goto out;
 
-	// *** allocate LStr for context name
+	// *** allocate LStr for the context name
+	cxp->vcName = NULL;
 	if (idx == CTBL_GBLIDX)	err = LStr_CreateFromMem(&(cxp->vcName), "Global Context", -1);
 	else					err = LStr_Create(&(cxp->vcName), 0);
 	if (err)	goto out;
@@ -134,28 +59,29 @@ MgErr ctbl_fill_el(int32 idx, int32 handle, LStrHandle Creator, int32 lifetime)
 	memset(&(cxp->hktbl), 0, sizeof(cxp->hktbl));
 // <<< #CE_3.1.0 2026-08-18
 
-
 out:
 	if (err)
-		ctbl_free_el(idx);
+		ctbl_free_el(idx, TRUE);
 	return err;
 }
 
 // ----------------------------
-// Функция освобождает контекст
+// Releases the given Variable Context (element of the Context Table)
 // ----------------------------
-MgErr __fastcall ctbl_free_el(int32 idx)
+MgErr __fastcall ctbl_free_el(int32 idx, Bool32 destroyVars)
 {
 	_CTableEl	*cxp;
 
-	cxp = &((*ctbl)->data[idx]);
+	cxp = &((*vm_ctblHdl)->data[idx]);
 
 	if (cxp->Creator) {	LStr_Destroy(cxp->Creator); 	cxp->Creator	= NULL; }
 	if (cxp->vcName)  {	LStr_Destroy(cxp->vcName);		cxp->vcName		= NULL; }
 // >>> #CE_3.1.0 2026-08-18 : disabled
-//	if (cxp->hktbl)	  {	HashTable_destroy(cxp->hktbl);	cxp->hktbl		= NULL; }
-	HashTable_destroy(&(cxp->hktbl[0]));
+////	if (cxp->hktbl)	  {	HashTable_destroy(cxp->hktbl);	cxp->hktbl		= NULL; }
+//	HashTable_destroy(&(cxp->hktbl[0]));
 // <<< #CE_3.1.0 2026-08-18
+
+	Var_Delete_All(&(cxp->hktbl[0]), destroyVars);	// >>> #CE_4.0.4 2026-12-15
 
 	cxp->key = -1;
 
@@ -165,36 +91,26 @@ MgErr __fastcall ctbl_free_el(int32 idx)
 // ###########################################################
 
 // ------------------------------------------------
-// Функция создает или расширяет таблицу контекстов
+// Creates or extends the global Context Table
 // ------------------------------------------------
 int32 ctbl_create(void)
 {
 	int32	i, newSize, first;
 
-	if (!ctbl) {
-		// Создать таблицу
-		// ---------------
+	if (!vm_ctblHdl) {
+		// ### Create the Context Table
+		// ----------------------------
 //DbgPrintf(__FUNCTION__ "(): create table\n");
-
-//		if (!(ctbl = (_CTable**)DSNewHClr(sizeof(_CTable) * CTBL_BLKSIZE) )) {
-//			first = -1;
-//			goto out;
-//		}
-//		(*ctbl)->dimSize = CTBL_BLKSIZE;	// размер массива
-//		first = i = 0;
-// >>> #CE_3.1.0 2026-08-15
-		if (ce_CreateOrResizeAlignedArray((UHandle*)&ctbl, CTBL_BLKSIZE, sizeof(_CTableEl), sizeof(void*), offsetof(_CTable,data)) ) {
+		if (ce_CreateOrResizeAlignedArray((UHandle*)&vm_ctblHdl, CTBL_BLKSIZE, sizeof(_CTableEl), sizeof(void*), offsetof(_CTable,data)) ) {
 			first = -1;
 			goto out;
 		}
-//		(*ctbl)->dimSize = CTBL_BLKSIZE;	// размер массива
 		first = i = 0;
-// <<< #CE_3.1.0 2026-08-15
 	}
 	else {
-		// Расширить таблицу
-		// -----------------
-		i = (*ctbl)->dimSize;
+		// ### Extend the Context Table
+		// ----------------------------
+		i = (*vm_ctblHdl)->dimSize;
 		newSize = i + CTBL_BLKSIZE;
 //DbgPrintf(__FUNCTION__ "(): extend table from %d to %d\n", i, newSize);
 
@@ -204,74 +120,66 @@ int32 ctbl_create(void)
 			goto out;
 		}
 		// ***** extend ctbl *****
-// >>> #CE_3.1.0 2026-08-15
-//		if (ce_1DArrayResize((UHandle*)&ctbl, newSize, sizeof(_CTableEl)) ) {
-		if (ce_CreateOrResizeAlignedArray((UHandle*)&ctbl, newSize, sizeof(_CTableEl), sizeof(void*), offsetof(_CTable,data)) ) {
-// <<< #CE_3.1.0 2026-08-15
+		if (ce_CreateOrResizeAlignedArray((UHandle*)&vm_ctblHdl, newSize, sizeof(_CTableEl), sizeof(void*), offsetof(_CTable,data)) ) {
 			first = -2;
 			goto out;
 		}
 		first = i;
 	}
-	ctblPnt = *ctbl;	// >>> #CE_3.0.2 2026-06-18
+	vm_ctblPnt = *vm_ctblHdl;	// >>> #CE_3.0.2 2026-06-18
 
-	// отметить новые как свободные
-	// ----------------------------
-	for ( ; i < ctblPnt->dimSize; i++) {
-		ctblPnt->data[i].key		= -1;
-// >>> #CE_3.1.0 2026-08-18 : disabled
-//		ctblPnt->data[i].hktbl		= NULL;
-		memset(&(ctblPnt->data[i].hktbl), 0, sizeof(ctblPnt->data[i].hktbl));
-// <<< #CE_3.1.0 2026-08-18
-		ctblPnt->data[i].Creator	= NULL;
-		ctblPnt->data[i].vcName		= NULL;
+	// ### Mark new elements as free
+	// -----------------------------
+	for ( ; i < vm_ctblPnt->dimSize; i++) {
+		vm_ctblPnt->data[i].key		= -1;
+		memset(&(vm_ctblPnt->data[i].hktbl), 0, sizeof(vm_ctblPnt->data[i].hktbl));
+		vm_ctblPnt->data[i].Creator	= NULL;
+		vm_ctblPnt->data[i].vcName	= NULL;
 	}
 out:
 	return first;
 }
 
-// -------------------------------------------------
-// Функция разрушения таблицы и списков переменных
-// -------------------------------------------------
+// ------------------------------------------------
+// Destroys the global Context Table
+// ------------------------------------------------
 MgErr ContextTable_Destroy(void)
 {
 	int32	i;
 	MgErr	err = noErr;
 
-	if (!ctbl)	goto out;
+	if (!vm_ctblHdl)
+		goto out;
 
 //DbgPrintf(__FUNCTION__"(): ctblSize = %u\n", (*ctbl)->dimSize);
 
-	// Destroy contexts
-	// ------------------
-	for (i=0; i < (*ctbl)->dimSize; i++) {
-		ctbl_free_el(i);
+	// ### Destroy contexts (elements of the table)
+	for (i=0; i < (*vm_ctblHdl)->dimSize; i++) {
+		ctbl_free_el(i, FALSE);
 	}
-	// Destroy Context Table
-	// ------------------
-	err = DSDisposeHandle(ctbl);
-
+	// ### Destroy Context Table
+	err = DSDisposeHandle(vm_ctblHdl);
 out:
-	ctbl = NULL;
-	ctblPnt = NULL;
+	vm_ctblHdl = NULL;
+	vm_ctblPnt = NULL;
 	return err;
 }
 
 // -------------------------------------------
-// Функция инициализации таблицы и всех данных
+// Creates and Initializes the global Context Table
 // -------------------------------------------
 MgErr ContextTable_Init(void)
 {
 	MgErr	err = noErr;
 
-	// разрушаем все данные, если они есть
+	// ### destroy the table if it exists
 	// -----------------------------------
 	ContextTable_Destroy();
 
-	// создаем таблицу
-	// ---------------
+	// ### create new Context Table
+	// ----------------------------
 	if (ctbl_create() >= 0 ) {
-		// ***	создаем контекст глобальных переменных
+		// *** create the Global Variable Context (element in the Context Table)
 		err = ctbl_fill_el(CTBL_GBLIDX, 0, NULL, 2);
 	}
 	else {
@@ -281,14 +189,13 @@ MgErr ContextTable_Init(void)
 }
 
 // =============================================
-// Возвращает индекс первого свободного элемента
-// в таблице контекстов
+// Returns the index of the free element in the global Context Table
 // =============================================
 int32 __fastcall ctbl_find_free(void)
 {
 	int32	i, size;
 
-	size = (*ctbl)->dimSize;
+	size = (*vm_ctblHdl)->dimSize;
 	for (i=0; i < size; i++) {
 		if (ctbl_is_el_free(i))
 			return i;
@@ -313,10 +220,10 @@ int32	vcName_find_name(LStrHandle name)
 {
 	int32	idx, size;
 
-	size = (*ctbl)->dimSize;
+	size = (*vm_ctblHdl)->dimSize;
 	for (idx=0; idx < size; idx++) {
 		if ( !ctbl_is_el_free(idx))
-			if (LStr_Cmp(name, (*ctbl)->data[idx].vcName))
+			if (LStr_Cmp(name, (*vm_ctblHdl)->data[idx].vcName))
 				return idx;
 	}
 	return -1;
@@ -327,9 +234,10 @@ void	vcName_reset_names(void)
 {
 	int32	idx, size;
 
-	size = (*ctbl)->dimSize;
+	size = (*vm_ctblHdl)->dimSize;
 	for (idx=0; idx < size; idx++) {
 		if ( !ctbl_is_el_free(idx))
-			LStr_Clear((*ctbl)->data[idx].vcName);
+			LStr_Clear((*vm_ctblHdl)->data[idx].vcName);
 	}
 }
+

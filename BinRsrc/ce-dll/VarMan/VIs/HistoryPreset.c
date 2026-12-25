@@ -36,6 +36,11 @@ MgErr __cdecl	viHistPreset(
 	LVBoolean	errf = LVFALSE;
 	MgErr		err;
 
+// >>> #CE_4.0.4-r2 2026-12-18
+	if (__VC_ErrorIfOwned(vch, err_c, NULL))
+		return noErr;
+// <<< #CE_4.0.4-r2 2026-12-18
+
 	if (err = vmCmd_History_Preset(vch, name, type, time, data, wrid, *append, &errf, err_c))
 		vm_LVError(err, &errf, err_c);
 

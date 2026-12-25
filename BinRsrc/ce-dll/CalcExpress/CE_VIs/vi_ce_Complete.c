@@ -48,7 +48,7 @@ MgErr	__cdecl	viCEComp(
 //DbgPrintf("viCEComp(): RepeatCounter=%d. str is %s\n", *RepeatCounter, str == NULL ? "NULL" : "DEFINED");
 
 	if (*RepeatCounter <= 0) {
-QuickOut:	// *err_f не изменяем !!!
+QuickOut:	// don't modify *err_f !!!
 		*num	= 0.0;
 		*type	= OPTYPE_DBL;
 		if (str && *str) {
@@ -64,9 +64,8 @@ QuickOut:	// *err_f не изменяем !!!
 	if ( !(ip = (_CE_Instance*)ceref_GetRefData(*pRefNum, &err)) )
 		goto err_InstanceReference;
 
-	// -------------------------
-	// *****  Захватить контекст
-	// -------------------------
+	// ### Lock CE Instance Context
+	// ----------------------------
 	if (!_CEContext_Lock(ip)) {
 err_InstanceReference:
 		// *** IF INVALID INSTANCE REFERENCE ***
@@ -74,30 +73,35 @@ err_InstanceReference:
 		goto QuickOut;
 	}
 
-	// ------------------------------------------
-	// *****  Подготовить параметры для CE Kernel
+	// ### Prepare parameters for the CE Kernel
 	// ------------------------------------------
 	ParParse.in_Script			= script;
 //	ParParse.in_enaNamedConst	= TRUE;							// >>> #CE_3.1.0-r6 2026-09-25
 	ParParse.in_enaNamedConst	= ParsePars->fEnaNamedConst;	// >>> #CE_3.1.0-r6 2026-09-29
 
-	ParEval.SetInPars	= TRUE;
-	ParEval.in_VCHandle	= *VCHandle;
-	ParEval.in_AutoVar	= CalcPars->autoVar;
-	ParEval.in_EnaCpx	= CalcPars->en_cpx;
+	ParEval.SetInPars		= TRUE;
+	ParEval.in_VCHandle		= *VCHandle;
+	ParEval.in_AutoVar		= (Bool32)CalcPars->autoVar;
+	ParEval.in_EnaCpx		= (Bool32)CalcPars->en_cpx;
+	ParEval.in_privateVars	= (Bool32)CalcPars->privateVars;	// [#CE_4.0.4-r2 2026-12-17]
 
 //	ip->writerID = 0;		// >>> #CE_3.0.7 2026-07-25
 
-	// если индекс > 0, то не транслировать
-	// индекс может быть 0 только при первом вызове VI
+	// ### if *Index > 0, do not parse expression
+	// ### *Index can equal 0 on the first call of the master VI only
 	if (*Index)	cmd = CEK_CMD_Exec_Script;
 	else		cmd = CEK_CMD_Parse_Auto | CEK_CMD_Exec_Script;
 
-	do {
-		// ------------------------
-		// *****  Вызвать CE Kernel
-		// ------------------------
+// >>> #CE_4.0.4-r2 2026-12-18
+	if (CalcPars->privateVars) {
+		// ### mark Variable Context as busy
+		__VC_SetOwner(*VCHandle, ip->runnerID);
+	}
+// <<< #CE_4.0.4-r2 2026-12-18
 
+	// ### Call the CE Kernel to evaluate
+	// ----------------------------------
+	do {
 		ParEval.io_ExpIndex	= *Index;
 
 		err = cekrnl( cmd, &ip, &ParParse, &ParEval, err_f);
@@ -106,20 +110,19 @@ err_InstanceReference:
 		*OpdNum		= ParEval.out_NumOfFuncArgs;
 		*NotEnd		= (LVBoolean)ParEval.out_NotEnd;
 
-		if (*NotEnd || err)	// или выполнить FuncVI или HardError
-			goto out;	//
-		if (*err_f)		// нужно получить
-			break;		// результат и сообщение об ошибке
+		if (*NotEnd || err) // if we need to call a FuncVI or a LV Manager error occurred,
+			goto out;		// go to exit
+		if (*err_f)			// if CE error occurred,
+			break;			// we need get a result and the error message
 
-		// *****  To perform evaluation again (from the beginning of script)
+		// ### Prepare to perform evaluation again (from the beginning of script)
 		*Index	= 0;
 		cmd	= CEK_CMD_Exec_Script;
 
 	} while (--(*RepeatCounter) > 0);
 
-	// ---------------------------------------------------
-	// *****  Вызвать CE Result когда выполнение закончено
-	// ---------------------------------------------------
+	// ### Evaluation cycle finished - call the CE Result
+	// --------------------------------------------------
 	err = ceExpResult( ip, num, str, type, err_f);
 
 out:
@@ -127,9 +130,15 @@ out:
 		CE_Error_LVMgErr(ip, err, err_f);
 	}
 
-	// --------------------------
-	// *****  Освободить контекст
-	// --------------------------
+// >>> #CE_4.0.4-r2 2026-12-18
+	if (CalcPars->privateVars) {
+		// ### mark Variable Context as unbusy
+		__VC_SetOwner(*VCHandle, 0);
+	}
+// <<< #CE_4.0.4-r2 2026-12-18
+
+	// ### Release CE Instance Context
+	// -------------------------------
 	_CEContext_UnlockReliable(ip);
 
 	return err;

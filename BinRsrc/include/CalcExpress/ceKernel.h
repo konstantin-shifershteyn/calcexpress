@@ -34,6 +34,7 @@ typedef struct {
 	int32		io_ExpIndex;
 	int32		out_NumOfFuncArgs;
 	Bool32		out_NotEnd;
+	Bool32		in_privateVars;		// [#CE_4.0.4-r2 2026-12-17]
 } _CEKernel_Par_Eval;
 
 typedef	struct {
@@ -107,22 +108,12 @@ MgErr	CEKernel_Diag(      _CE_Instance *ip, _CEKernel_Par_Diag  *Pars, LVBoolean
 
 // ##########  CE_Kernel\xx_Evaluator\Subr_Variables.c  ##########
 
-// >>> #CE_3.0.2 2026-06-20
-__forceinline	Bool32	__fastcall	CheckForHardVarManChange(_CE_Instance *ip)
-{
-	if (ip->vmChangeCnt == VM_HardChangeCounter())
-		return FALSE;
-	ip->vmChangeCnt = VM_HardChangeCounter();
-	return TRUE;
-}
-
-void	__fastcall	ClearVarPointers(_CE_Instance *ip);
-// <<< #CE_3.0.2 2026-06-20
+void	__fastcall	ClearVarPointers(_CE_Instance *ip, _VarInfo *vip);
 
 Bool32	__fastcall	GetPointerToVariable2(  _CE_Instance *ip, _VarInfo **vipp, _Operand *var, LVBoolean *err_f, uInt16 *err_c);
 Bool32	__fastcall	GetPointerToIndexedVar2(_CE_Instance *ip, _VarInfo **vipp, _Operand *var, LVBoolean *err_f);
 MgErr	__fastcall	GetVariable( _CE_Instance *ip, _Operand *var, _OperandBase *value, LVBoolean *err_f);
-MgErr	__fastcall	SetVarValue( _CE_Instance *ip, _Operand *var, _OperandBase *value, LVBoolean *err_f, Bool32 LockVarMan);
+MgErr	__fastcall	SetVarValue( _CE_Instance *ip, _Operand *var, _OperandBase *value, LVBoolean *err_f, Bool32 LockVariable, Bool32 LockValue);
 
 // >>> #CE_3.1.0-r6 2026-09-24
 
@@ -140,6 +131,39 @@ extern	const _td_named_dbl_const * __namedDblConst_find(uChar *txtPnt, int32 txt
 extern	const _td_named_dbl_const * __namedDblConst_pnt(int32 idx);
 
 // <<< #CE_3.1.0-r6 2026-09-24
+
+// >>> #CE_4.0.4-r2 2026-12-17
+//#pragma warning (push)
+//#pragma warning (disable: 26110)	// MS Code Analyser can't understand the idea
+// Lock access to a VarMan variable (exclusive or shared)
+__forceinline void CE_VARMAN_LOCK_VARIABLE(_CE_Instance *ip, _VarRecord* vp, Bool32 exclusive)
+{
+	if (!ip->privateVars)
+		VARMAN_LOCK_VARIABLE(vp, exclusive);
+}
+// Unlock access to a VarMan variable (exclusive or shared)
+__forceinline void CE_VARMAN_UNLOCK_VARIABLE(_CE_Instance *ip, _VarRecord* vp, Bool32 exclusive)
+{
+	if (!ip->privateVars)
+		VARMAN_UNLOCK_VARIABLE(vp, exclusive);
+}
+// Lock access to two VarMan variables (exclusive or/and shared)
+// Handles situations when any variable pointer is NULL or pointers are identical
+__forceinline void CE_VARMAN_LOCK_2VARIABLES(_CE_Instance* ip, _VarRecord* vp1, Bool32 exclusive1, _VarRecord* vp2, Bool32 exclusive2)
+{
+	if (!ip->privateVars)
+		VARMAN_LOCK_2VARIABLES(vp1, exclusive1, vp2, exclusive2);
+}
+// Lock access to two VarMan variables (exclusive or/and shared)
+// Handles situations when any variable pointer is NULL or pointers are identical
+__forceinline void CE_VARMAN_UNLOCK_2VARIABLES(_CE_Instance* ip, _VarRecord* vp1, Bool32 exclusive1, _VarRecord* vp2, Bool32 exclusive2)
+{
+	if (!ip->privateVars)
+		VARMAN_UNLOCK_2VARIABLES(vp1, exclusive1, vp2, exclusive2);
+}
+//#pragma warning (pop)
+// <<< #CE_4.0.4-r2 2026-12-17
+
 
 #ifdef __cplusplus
 }

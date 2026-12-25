@@ -37,7 +37,7 @@ MgErr vmCmd_Alias_InfoList( _VarInfo *dout, LVBoolean *err_f, uInt16 *err_c )
 		// ***	PASS 2:	Fill out the output string
 
 		for (i=0; i < ALIAS_HASH_TABLE_SIZE; i++) {
-			for( ap = aht[i]; ap; ap = ap->lnkHashList ) {
+			for( ap = vm_aht[i]; ap; ap = ap->lnkHashList ) {
 				__fill_AliasInfoReport(ap, &vir);		// fill record
 				len = VInfo_To_CString(pnt, &vir);	//
 				if (pnt)
@@ -76,7 +76,7 @@ void	__fill_AliasInfoReport(_AliasRecord *ap, _VarInfoReport *vir)
 
 	if (ap->vcIndex == CTBL_GBLIDX)
 		vir->vch = -1;
-	else	vir->vch = ((*ctbl)->data[ap->vcIndex]).key;	// vc handle
+	else	vir->vch = ((*vm_ctblHdl)->data[ap->vcIndex]).key;	// vc handle
 
 	vir->type	= ap->var->inf.type;
 	vir->fHist	= (ap->var->hist != NULL);

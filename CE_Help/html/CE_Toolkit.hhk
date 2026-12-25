@@ -151,6 +151,11 @@
 		<param name="Name" value="CSE - Get number of statements.vi">
 		<param name="Local" value="vi_CSE_-_Get_number_of_statements.html">		</OBJECT>
 	<LI><OBJECT type="text/sitemap">
+		<param name="Name" value="CSE - Is Script Running.vi">
+		<param name="Name" value="CSE - Is Script Running.vi">
+		<param name="Local" value="vi_CSE_-_Is_Script_Running.html">
+		</OBJECT>
+	<LI><OBJECT type="text/sitemap">
 		<param name="Name" value="CSE - Link Error to Source Script.vi">
 		<param name="Name" value="CSE - Link Error to Source Script.vi">
 		<param name="Local" value="vi_CSE_-_Link_Error_to_Source_Script.html">		</OBJECT>
@@ -166,6 +171,11 @@
 		<param name="Name" value="CSE - Link Statement to Source Script.vi">
 		<param name="Name" value="CSE - Link Statement to Source Script.vi">
 		<param name="Local" value="vi_CSE_-_Link_Statement_to_Source_Script.html">		</OBJECT>
+	<LI><OBJECT type="text/sitemap">
+		<param name="Name" value="CSE - Max call chain depth.vi">
+		<param name="Name" value="CSE - Max call chain depth.vi">
+		<param name="Local" value="vi_CSE_-_Max_call_chain_depth.html">
+		</OBJECT>
 	<LI><OBJECT type="text/sitemap">
 		<param name="Name" value="CSE - Not A CSE RefNum.vi">
 		<param name="Name" value="CSE - Not A CSE RefNum.vi">
@@ -748,6 +758,11 @@
 		<param name="Name" value="VM - Get list of contexts.vi">
 		<param name="Local" value="vi_VM_-_Get_list_of_contexts.html">		</OBJECT>
 	<LI><OBJECT type="text/sitemap">
+		<param name="Name" value="VM - Get metrics.vi">
+		<param name="Name" value="VM - Get metrics.vi">
+		<param name="Local" value="vi_VM_-_Get_metrics.html">
+		</OBJECT>
+	<LI><OBJECT type="text/sitemap">
 		<param name="Name" value="VM - Initializing.vi">
 		<param name="Name" value="VM - Initializing.vi">
 		<param name="Local" value="vi_VM_-_Initializing.html">		</OBJECT>
@@ -867,6 +882,11 @@
 		<param name="Name" value="VM3 - Write Variables (STR).vi">
 		<param name="Name" value="VM3 - Write Variables (STR).vi">
 		<param name="Local" value="vi_VM3_-_Write_Variables_(STR).html">
+		</OBJECT>
+	<LI><OBJECT type="text/sitemap">
+		<param name="Name" value="VM4 - Deleted Variables.vi">
+		<param name="Name" value="VM4 - Deleted Variables.vi">
+		<param name="Local" value="vi_VM4_-_Deleted_Variables.html">
 		</OBJECT>
 	<LI><OBJECT type="text/sitemap">
 		<param name="Name" value="Zeroes and Extrema">

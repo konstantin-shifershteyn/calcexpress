@@ -14,18 +14,19 @@
 #define	CE_DLL_FULLNAME		CE_DLL_NAME.dll
 
 #define	__DLL_VER_MAJOR		4
-#define	__DLL_VER_MINOR		0
-#define	__DLL_RELEASE		3
+#define	__DLL_VER_MINOR		1
+#define	__DLL_RELEASE		0
 
 
 // *** DEFINITIONS FOR THE C COMPILER ***
 
 #define	PRODUCT_FULL_NAME	"CalcExpress Toolkit" 
 #define	PRODUCT_NAME		"CalcExpress"	// brief product name
-#define PRODUCT_VERSION		"4.0.3"			// version
+#define PRODUCT_VERSION		"4.1.0"			// version
 #define	PRODUCT_RELEASE		""				// release/fix (e.g., beta or r1, or f1)
 
-#define	COPYRIGHT			"Copyright (c) 2000-2026, Konstantin Shifershteyn"
+#define	PRODUCT_COPYRIGHT	"Copyright (c) 2000-2026, Konstantin Shifershteyn"
+#define PRODUCT_LICENSE		"Licensed under the MIT License"
 
 #define	AUTHOR_NAME			"Konstantin Shifershteyn"
 #define	AUTHOR_BIRTH_DATE	"January 26, 1966"

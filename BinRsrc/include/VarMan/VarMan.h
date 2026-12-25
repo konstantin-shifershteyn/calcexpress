@@ -14,31 +14,6 @@
 //#include <VarMan20_Errors.h>
 #include <VarMan_Errors.h>
 
-// ##################################################################
-
-// >>> #CE_3.0.2 2026-06-08
-#define	WINDOWS_IGNORE_PACKING_MISMATCH
-#include <windows.h>
-//--
-extern	SRWLOCK		VM_SRWLock;			// 'Slim Reader/Writer Lock' for cooperative access to VarMan operations
-//-- Macros to operate on SRW Lock
-#define	VARMAN_LOCK_CREATE()		InitializeSRWLock(&VM_SRWLock)
-#define	VARMAN_LOCK_DELETE()		// no function
-#define	VARMAN_LOCK_SHARED()		AcquireSRWLockShared(&VM_SRWLock)
-#define	VARMAN_LOCK_EXCLUSIVE()		AcquireSRWLockExclusive(&VM_SRWLock)
-#define	VARMAN_UNLOCK_SHARED()		ReleaseSRWLockShared(&VM_SRWLock)
-#define	VARMAN_UNLOCK_EXCLUSIVE()	ReleaseSRWLockExclusive(&VM_SRWLock)
-/*
-extern	CRITICAL_SECTION	ctblLock;	//  'CriticalSection' for cooperative access to VarMan operations
-//-- Macros to operate on CriticalSection
-#define	VARMAN_LOCK_CREATE()		InitializeCriticalSection(&ctblLock)
-#define	VARMAN_LOCK_DELETE()		DeleteCriticalSection(&ctblLock)
-#define	VARMAN_LOCK_SHARED()		EnterCriticalSection(&ctblLock)
-#define	VARMAN_LOCK_EXCLUSIVE()		EnterCriticalSection(&ctblLock)
-#define	VARMAN_UNLOCK_SHARED()		LeaveCriticalSection(&ctblLock)
-#define	VARMAN_UNLOCK_EXCLUSIVE()	LeaveCriticalSection(&ctblLock)
-*/
-// <<< #CE_3.0.2 2026-06-08
 
 // ##################################################################
 
@@ -183,6 +158,9 @@ extern	MgErr	__cdecl	VMEngine(
 
 extern	MgErr	__cdecl	varman_Initializing(void);
 extern	MgErr	__cdecl	varman_Finalizing(void);
+
+#define	VM_DESTROY_VAR_TMO_MS	5000	// Timeout to destroy deleted variables (global Deleted Variables List: vm_DelVarList)
+extern	MgErr	__cdecl	varman_DelVarList_Clear(Bool32 forced);
 
 #ifdef	__cplusplus
 }

@@ -20,9 +20,76 @@ div.level1 { padding-left: 10pt; }
 <h1><span class="PageTitleL">What's New</span></h1>
 </div>
 
-<p>CalcExpress Toolkit.  version 4.0</p>
-<p>Copyright (c) 2000-2026 Konstantin Shifershteyn. All rights reserved.</p>
+<p>CalcExpress Toolkit.  version 4.1</p>
+<p>Copyright (c) 2000-2026 Konstantin Shifershteyn. Licensed under the MIT License.</p>
 
+
+<!-- ########################################## -->
+<hr class="LittleHeight">
+
+
+<h1 class="news">VERSION 4.1.0 (including 4.0.x)</h1>
+
+<!-- ========================================== -->
+
+<h2 class="news">Performance, Stability, and Usability</h2>
+<div class="level1">
+<h3 class="news">v. 4.1.0</h3>
+<li>Variable management is significantly optimized for multithreaded applications.</li>
+<li>New per-variable synchronization reduces cross-thread contention, speeding up script execution.</li>
+<li>Added an option to bypass synchronization when variables do not need to be shared, further accelerating script execution.</li>
+<li>Optimized variable statistics collection speeds up variable writes.</li>
+<h3 class="news">v. 4.0.3</h3>
+<li>Added protection against infinite recursive script calls.</li>
+<li>Added protection against concurrent runs of a script in the same CE/CSE Instance.</li>
+<li>Infinite loops and wait functions within a script can now be aborted using the Abort VIs.</li>
+<li>Robust handling of CE/CSE script termination invoked by the abort functions or VIs.</li>
+<li>Improved indexing of 2D arrays for indices out of dimension bounds.</li>
+<li>Improved error handling and reporting.</li>
+</div>
+
+<h2 class="news">Bug fix</h2>
+<div class="level1">
+<h3 class="news">v. 4.0.3</h3>
+<li>Resolved an issue where the `sort` function (FastFunc) did not correctly perform a case-insensitive sort of string arrays.</li>
+<h3 class="news">v. 4.0.1</h3>
+<li>Resolved an issue where the array subscript operator returned incorrect results when an index was defined as an array.</li>
+<li>Resolved an issue where example scripts for the CSE ISP utility referenced an incorrect target VI path.</li>
+</div>
+
+<h2 class="news">New and updated VIs</h2>
+<div class="level1">
+<h3 class="news">v. 4.1.0</h3>
+<li>Updated multiple CalcExpress, CSE, and Variable Manager VIs.</li>
+<li>Added a new 'Private Variables' option to CalcExpress and CSE VIs to accelerate execution when variables are not shared.</li>
+<li>New VarMan VI: <a href="vi_VM_-_Get_metrics.html">VM - Get metrics.vi</a></li>
+<li>New VarMan VI: <a href="vi_VM4_-_Deleted_Variables.html">VM4 - Deleted Variables.vi</a></li>
+<h3 class="news">v. 4.0.3</h3>
+<li>New CSE VI: <a href="vi_CSE_-_Is_Script_Running.html">CSE - Is Script Running.vi</a></li>
+<li>New CSE VI: <a href="vi_CSE_-_Max_call_chain_depth.html">CSE - Max call chain depth.vi</a></li>
+
+</div>
+
+<h2 class="news">Utilities</h2>
+<div class="level1">
+<h3 class="news"> Interactive Script Processor (CSE ISP)</h3>
+<li>General code revamp for the main UI and the Debug dialog.</li>
+<li>New `File >> Recent` and `File >> Favorites` menus.</li>
+<li>New example scripts.</li>
+<h3 class="news">VarMan Spy</h3>
+<li>Updated to support the new Variable Manager features.</li>
+</div>
+
+<h2 class="news">Examples</h2>
+<div class="level1">
+<li>Added new example VIs demonstrating parallel script execution and variable sharing.</li>
+<li>Updated several existing example VIs.</li>
+<li>Added new example scripts to Interactive Script Processor (CSE ISP).</li>
+</div>
+
+
+<p>&nbsp;</p>
+<p>&nbsp;</p>
 
 <!-- ########################################## -->
 <hr class="LittleHeight">

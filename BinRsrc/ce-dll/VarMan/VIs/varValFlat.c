@@ -41,6 +41,11 @@ MgErr __cdecl	viVarValFLAT(
 		return noErr;
 	}
 
+// >>> #CE_4.0.4-r2 2026-12-18
+	if (__VC_ErrorIfOwned(*VCH, err_c, err_f))
+		return noErr;
+// <<< #CE_4.0.4-r2 2026-12-18
+
 	switch(*cmd) {
 		default :
 			*err_f	= LVTRUE;
@@ -145,6 +150,11 @@ MgErr __cdecl	viVarValFLAT3(
 	LVBoolean	errf = LVFALSE;
 //	uInt16		errc = 0;
 	MgErr		err = noErr;
+
+// >>> #CE_4.0.4-r2 2026-12-18
+	if (__VC_ErrorIfOwned(vch, err_c, NULL))
+		return noErr;
+// <<< #CE_4.0.4-r2 2026-12-18
 
 	switch(cmd) {
 		default :

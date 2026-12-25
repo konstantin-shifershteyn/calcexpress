@@ -38,6 +38,8 @@
 #define	OPTYPE_ANY_FLATTENED	((uInt32)(-1))
 
 // -------------------------------
+#define	STATIC_ASSERT_64_BYTES_OFFSET(s,m)		static_assert(offsetof(s,m) % 64 == 0, "offset of '" #s"."#m "' is not aligned to 64 bytes")
+#define	STATIC_ASSERT_64_BYTES_SIZE(s)			static_assert(sizeof(s) % 64 == 0, "size of '" #s "' is not aligned to 64 bytes")
 // >>> #CE_3.0.4 2026-07-04
 #define	STATIC_ASSERT_8_BYTES_OFFSET(s,m)		static_assert(offsetof(s,m) % 8 == 0, "offset of '" #s"."#m "' is not aligned to 8 bytes")
 #define	STATIC_ASSERT_8_BYTES_SIZE(s)			static_assert(sizeof(s) % 8 == 0, "size of '" #s "' is not aligned to 8 bytes")

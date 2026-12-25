@@ -270,6 +270,12 @@
                 <Property Name="Description">parameter enables (TRUE) or disables (FALSE) performing operators on operands of &lt;a href="hprj:dtypes.html#data_types_predefined"&gt;Complex data types&lt;/a&gt; (suppress polymorphism feature). By default, &lt;b&gt;enCpx&lt;/b&gt; is TRUE.</Property>
               </Item>
               <Item>
+                <Property Name="CtrlID">params.privateVars</Property>
+                <Property Name="CustomRule">TRUE</Property>
+                <Property Name="DscrMode">Custom</Property>
+                <Property Name="Description">parameter specifies whether variables used by the expression are accessed exclusively by this CalcExpress instance during evaluation. When TRUE, the engine bypasses cross-thread variable synchronization to improve evaluation speed. Set to TRUE only when no other CalcExpress, CSE, or VarMan VIs read or write the same variables while the expression is evaluating. In addition, the engine marks the used Variable Context as privately used, causing VarMan VIs to return error 7023 (Variable Context busy) if any try to access variables in that context while the script is executing.</Property>
+              </Item>
+              <Item>
                 <Property Name="CtrlID">directives</Property>
                 <Property Name="CustomRule">TRUE</Property>
                 <Property Name="DscrMode">Custom</Property>
@@ -562,6 +568,7 @@
           <Item Type="File" URL="..\vi.lib\addons\CalcExpress\cse.llb\CSE - Abort Script Execution.vi"/>
           <Item Type="File" URL="..\vi.lib\addons\CalcExpress\cse.llb\CSE - Close Instance.vi"/>
           <Item Type="File" URL="..\vi.lib\addons\CalcExpress\cse.llb\CSE - Execute Parsed Script.vi"/>
+          <Item Type="File" URL="..\vi.lib\addons\CalcExpress\cse.llb\CSE - Is Script Running.vi"/>
           <Item Type="File" URL="..\vi.lib\addons\CalcExpress\cse.llb\CSE - Not A CSE RefNum.vi"/>
           <Item Type="File" URL="..\vi.lib\addons\CalcExpress\cse.llb\CSE - Open Callback VI Reference.vi"/>
           <Item Type="File" URL="..\vi.lib\addons\CalcExpress\cse.llb\CSE - Parse Script.vi"/>
@@ -708,6 +715,7 @@
           <Item Type="File" URL="..\vi.lib\addons\CalcExpress\cse.llb\CSE - Link Source Script Line to Statements.vi"/>
           <Item Type="File" URL="..\vi.lib\addons\CalcExpress\cse.llb\CSE - Link Source Script Offset to Statement.vi"/>
           <Item Type="File" URL="..\vi.lib\addons\CalcExpress\cse.llb\CSE - Link Statement to Source Script.vi"/>
+          <Item Type="File" URL="..\vi.lib\addons\CalcExpress\cse.llb\CSE - Max call chain depth.vi"/>
         </Item>
         <Item Type="File" URL="..\vi.lib\addons\CalcExpress\Menus\cse.mnu"/>
       </Item>
@@ -786,10 +794,12 @@
           <Item Type="File" URL="..\vi.lib\addons\CalcExpress\VarMan.llb\VM - Context Info.vi"/>
           <Item Type="File" URL="..\vi.lib\addons\CalcExpress\VarMan.llb\VM - Context Names.vi"/>
           <Item Type="File" URL="..\vi.lib\addons\CalcExpress\VarMan.llb\VM - Get list of contexts.vi"/>
+          <Item Type="File" URL="..\vi.lib\addons\CalcExpress\VarMan.llb\VM - Get metrics.vi"/>
           <Item Type="File" URL="..\vi.lib\addons\CalcExpress\VarMan.llb\VM - Initializing.vi"/>
           <Item Type="File" URL="..\vi.lib\addons\CalcExpress\VarMan.llb\VM - Not a VC Handle.vi"/>
           <Item Type="File" URL="..\vi.lib\addons\CalcExpress\VarMan.llb\VM - Open Context.vi"/>
           <Item Type="File" URL="..\vi.lib\addons\CalcExpress\VarMan.llb\VM - Type Code to CalcExpress Data Type.vi"/>
+          <Item Type="File" URL="..\vi.lib\addons\CalcExpress\VarMan.llb\VM4 - Deleted Variables.vi"/>
         </Item>
         <Item Name="Variable Control" Type="Group">
           <GroupRule>
@@ -806,9 +816,9 @@
                 <Property Name="DscrMode">Custom</Property>
                 <Property Name="Description">specifies the operation to execute:</Property>
                 <Property Name="EnumValDscr">
-                  <EnumValue ID="0" STR="create">creates a variable</EnumValue>
-                  <EnumValue ID="1" STR="destroy">destroys a variable</EnumValue>
-                  <EnumValue ID="2" STR="set value">writes a variable value</EnumValue>
+                  <EnumValue ID="0" STR="create">creates the variable</EnumValue>
+                  <EnumValue ID="1" STR="destroy">deletes the variable</EnumValue>
+                  <EnumValue ID="2" STR="set value">writes the variable value</EnumValue>
                   <EnumValue ID="3" STR="get value">reads the variable value (default operation)</EnumValue>
                 </Property>
               </Item>
@@ -1361,9 +1371,9 @@
                 <Property Name="DscrMode">Custom</Property>
                 <Property Name="Description">specifies the operation to execute:</Property>
                 <Property Name="EnumValDscr">
-                  <EnumValue ID="0" STR="create">creates a variable</EnumValue>
-                  <EnumValue ID="1" STR="destroy">destroys a variable</EnumValue>
-                  <EnumValue ID="2" STR="write">writes a variable value</EnumValue>
+                  <EnumValue ID="0" STR="create">creates the variable</EnumValue>
+                  <EnumValue ID="1" STR="destroy">deletes the variable</EnumValue>
+                  <EnumValue ID="2" STR="write">writes the variable value</EnumValue>
                   <EnumValue ID="3" STR="read">reads the variable value (default operation)</EnumValue>
                 </Property>
               </Item>
@@ -1675,7 +1685,9 @@
     </ItemRule>
     <ItemRule ItemName="..\vi.lib\addons\CalcExpress\VarMan.llb\VM - Close Context.vi">
       <Property Name="DscrMode">Custom</Property>
-      <Property Name="Description">Closes a local Variable Context. When a context is closed, all variables residing in it and all aliases associated with those variables are destroyed.</Property>
+      <Property Name="Description">Closes a local Variable Context. When a context is closed, all variables in it are deleted, and all aliases associated with them are destroyed.</Property>
+      <Property Name="DetailsMode">Custom</Property>
+      <Property Name="DetailsText">When VarMan deletes variables, it does not immediately destroy them, but marks them as deleted. This protects any running CalcExpress or CSE VI from accessing destroyed variables. See the &lt;b&gt;Details&lt;/b&gt; section for &lt;a href="hprj:VM4 - Deleted Variables.vi#VIDetails"&gt;VM4 - Deleted Variables.vi&lt;/a&gt; to get more information.\n</Property>
       <Property Name="Control_Rules">
         <Item>
           <Property Name="CtrlID">VC Handle</Property>
@@ -1773,7 +1785,9 @@
     </ItemRule>
     <ItemRule ItemName="..\vi.lib\addons\CalcExpress\VarMan.llb\VM - Destroy Variable.vi">
       <Property Name="DscrMode">Custom</Property>
-      <Property Name="Description">Destroys variables of any data type. Note that a variable is automatically destroyed when the Variable Context in which it resides is closed.</Property>
+      <Property Name="Description">Deletes variables of any data type. Note that a variable is automatically deleted when the Variable Context in which it resides is closed.</Property>
+      <Property Name="DetailsMode">Custom</Property>
+      <Property Name="DetailsText">When VarMan deletes a variable, it does not immediately destroy it, but marks it as deleted. This protects any running CalcExpress or CSE VI from accessing a destroyed variable. See the &lt;b&gt;Details&lt;/b&gt; section for &lt;a href="hprj:VM4 - Deleted Variables.vi#VIDetails"&gt;VM4 - Deleted Variables.vi&lt;/a&gt; to get more information.</Property>
       <Property Name="Control_Rules">
         <Item>
           <Property Name="CtrlID">VC Handle</Property>
@@ -2200,7 +2214,9 @@
     </ItemRule>
     <ItemRule ItemName="..\vi.lib\addons\CalcExpress\VarMan.llb\VM - Initializing.vi">
       <Property Name="DscrMode">Custom</Property>
-      <Property Name="Description">Initializes &lt;a href="hprj:varman.html"&gt;VarMan&lt;/a&gt;. After this VI completes, all local and global variables are destroyed, and all local contexts are closed.</Property>
+      <Property Name="Description">Initializes &lt;a href="hprj:varman.html"&gt;VarMan&lt;/a&gt;. After this VI completes, all local and global variables are deleted, and all variable contexts are closed.</Property>
+      <Property Name="DetailsMode">Custom</Property>
+      <Property Name="DetailsText">When VarMan deletes variables, it does not immediately destroy them, but marks them as deleted. This protects any running CalcExpress or CSE VI from accessing destroyed variables. See the &lt;b&gt;Details&lt;/b&gt; section for &lt;a href="hprj:VM4 - Deleted Variables.vi#VIDetails"&gt;VM4 - Deleted Variables.vi&lt;/a&gt; to get more information.\n</Property>
     </ItemRule>
     <ItemRule ItemName="..\vi.lib\addons\CalcExpress\vHistory.llb\VHistory - History Controller.vi">
       <Property Name="DscrMode">Custom</Property>
@@ -3010,6 +3026,12 @@
           <Property Name="Description">If TRUE (by default), the VI closes VI references to used FuncVIs when it finishes.</Property>
         </Item>
         <Item>
+          <Property Name="CtrlID">Private Variables (F)</Property>
+          <Property Name="CustomRule">TRUE</Property>
+          <Property Name="DscrMode">Custom</Property>
+          <Property Name="Description">specifies whether variables used by the script are accessed exclusively by this CSE instance during execution. When TRUE, the engine bypasses cross-thread variable synchronization to improve execution speed. Set to TRUE only when no other CalcExpress, CSE, or VarMan VIs read or write the same variables while the script is executing. In addition, the engine marks the used Variable Context as privately used, causing VarMan VIs to return error 7023 (Variable Context busy) if any try to access variables in that context while the script is executing.</Property>
+        </Item>
+        <Item>
           <Property Name="CtrlID">dup Callback VI RefNum</Property>
           <Property Name="CustomRule">TRUE</Property>
           <Property Name="DscrMode">Custom</Property>
@@ -3021,7 +3043,7 @@
       <Property Name="DscrMode">Custom</Property>
       <Property Name="Description">The VI executes a parsed &lt;a href="hprj:cse_syntax.html"&gt;CSE Script&lt;/a&gt; with additional functionality. The VI takes a reference to CSE instance context returned by &lt;a href="hprj:CSE - Parse Script.vi"&gt;CSE - Parse Script.vi&lt;/a&gt; and uses this reference to access a parsed script and keep intermediate data. The VI is reentrant, instances of the VI can simultaneously execute parsed scripts.</Property>
       <Property Name="DetailsMode">Custom</Property>
-      <Property Name="DetailsText">The VI is the basic CSE script executor. It can be used as is to execute scripts. As well, you can use it to create a custom script engine.\n\nIf &lt;B&gt;Run mode&lt;/B&gt; is equal to zero (&lt;i&gt;Execute&lt;/i&gt;), the VI completely executes a script starting from &lt;B&gt;Stm Index&lt;/B&gt; position (statement) in a regular mode (debugging feature is off). Otherwise, the VI stops if either specified action is completed or a breakpoint is achieved.\n</Property>
+      <Property Name="DetailsText">The VI is the basic CSE script executor. It can be used as is to execute scripts. As well, you can use it to create a custom script engine.\n\nIf &lt;B&gt;Run mode&lt;/B&gt; is equal to zero (&lt;i&gt;Execute&lt;/i&gt;), the VI completely executes a script starting from &lt;B&gt;Stm Index&lt;/B&gt; position (statement) in a regular mode (debugging feature is off). Otherwise, the VI stops if either the specified action is completed or a breakpoint is reached.\n</Property>
       <Property Name="Control_Rules">
         <Item>
           <Property Name="CtrlID">VC Handle</Property>
@@ -3988,6 +4010,140 @@
     <ItemRule ItemName="..\vi.lib\addons\CalcExpress\VarMan.llb\VM3 - Write Variables (STR).vi">
       <Property Name="DscrMode">Custom</Property>
       <Property Name="Description">Writes multiple VarMan variables of the &lt;b&gt;String&lt;/b&gt; &lt;a href="hprj:dtypes.html#data_types_predefined"&gt;data type&lt;/a&gt;.</Property>
+    </ItemRule>
+    <ItemRule ItemName="..\vi.lib\addons\CalcExpress\cse.llb\CSE - Is Script Running.vi">
+      <Property Name="DscrMode">Custom</Property>
+      <Property Name="Description">The VI returns the running status of the CSE script specified by its &lt;b&gt;CSE RefNum&lt;/b&gt; control.</Property>
+      <Property Name="Control_Rules">
+        <Item>
+          <Property Name="CtrlID">Running</Property>
+          <Property Name="CustomRule">TRUE</Property>
+          <Property Name="DscrMode">Custom</Property>
+          <Property Name="Description">returns TRUE if the CSE script specified by the &lt;b&gt;CSE RefNum&lt;/b&gt; control is currently executing; otherwise, returns FALSE.</Property>
+        </Item>
+      </Property>
+    </ItemRule>
+    <ItemRule ItemName="..\vi.lib\addons\CalcExpress\cse.llb\CSE - Max call chain depth.vi">
+      <Property Name="DscrMode">Custom</Property>
+      <Property Name="Description">The VI holds the maximum value for the script call chain depth. It can be used to read and modify the predefined limit. The VI has global scope and affects all CSE instances.</Property>
+      <Property Name="Control_Rules">
+        <Item>
+          <Property Name="CtrlID">Max call chain depth in</Property>
+          <Property Name="CustomRule">TRUE</Property>
+          <Property Name="DscrMode">Custom</Property>
+          <Property Name="Description">specifies the new value for the maximum script call chain depth.</Property>
+        </Item>
+        <Item>
+          <Property Name="CtrlID">Set (F)</Property>
+          <Property Name="CustomRule">TRUE</Property>
+          <Property Name="DscrMode">Custom</Property>
+          <Property Name="Description">specifies whether to read (FALSE) or write (TRUE) the maximum script call chain depth.</Property>
+        </Item>
+        <Item>
+          <Property Name="CtrlID">Max call chain depth</Property>
+          <Property Name="CustomRule">TRUE</Property>
+          <Property Name="DscrMode">Custom</Property>
+          <Property Name="Description">returns the current value of the maximum script call chain depth.</Property>
+        </Item>
+      </Property>
+    </ItemRule>
+    <ItemRule ItemName="..\vi.lib\addons\CalcExpress\VarMan.llb\VM4 - Deleted Variables.vi">
+      <Property Name="DscrMode">Custom</Property>
+      <Property Name="Description">Manages or reports the status of the deferred-deletion list for VarMan variables.</Property>
+      <Property Name="DetailsMode">Custom</Property>
+      <Property Name="DetailsText">When VarMan deletes a variable, it does not immediately destroy it; instead, it marks the variable as deleted, minimizes its memory usage, and adds it to the deferred-deletion list. This protects any running CalcExpress or CSE VI from accessing a destroyed variable.\n\nTypically, VarMan destroys variables from the deferred-deletion list (performing cleanup) whenever any Variable Context is opened or closed, or when any variable is deleted, provided the pending timeout (&lt;b&gt;Pending TMO, ms&lt;/b&gt;) has expired for each variable since it was deleted or last accessed by a running CalcExpress or CSE VI (recorded in &lt;b&gt;ref_ms&lt;/b&gt; in &lt;b&gt;variables info&lt;/b&gt;).</Property>
+      <Property Name="Control_Rules">
+        <Item>
+          <Property Name="CtrlID">reverse? (F)</Property>
+          <Property Name="CustomRule">TRUE</Property>
+          <Property Name="DscrMode">Custom</Property>
+          <Property Name="Description">specifies whether the &lt;b&gt;variables info&lt;/b&gt; array should be reversed.</Property>
+        </Item>
+        <Item>
+          <Property Name="CtrlID">sort</Property>
+          <Property Name="CustomRule">TRUE</Property>
+          <Property Name="DscrMode">Custom</Property>
+          <Property Name="Description">specifies how the &lt;b&gt;variables info&lt;/b&gt; array should be sorted.</Property>
+          <Property Name="EnumValDscr">
+            <EnumValue ID="0" STR="don't sort">do not sort</EnumValue>
+            <EnumValue ID="1" STR="name">sort by variable names</EnumValue>
+            <EnumValue ID="2" STR="vch">sort by variable context handle</EnumValue>
+            <EnumValue ID="3" STR="ref_ms">sort by reference time</EnumValue>
+          </Property>
+        </Item>
+        <Item>
+          <Property Name="CtrlID">action (get list)</Property>
+          <Property Name="CustomRule">TRUE</Property>
+          <Property Name="DscrMode">Custom</Property>
+          <Property Name="Description">Specifies the action to perform:</Property>
+          <Property Name="EnumValDscr">
+            <EnumValue ID="0" STR="get list">return the list of variables currently awaiting destruction</EnumValue>
+            <EnumValue ID="1" STR="cleanup">destroy deleted variables whose pending timeout has expired</EnumValue>
+            <EnumValue ID="2" STR="destroy">immediately destroy all deleted variables regardless of timeout</EnumValue>
+            <EnumValue ID="3" STR="prolong">restart the retention period for deleted variables to postpone their destruction</EnumValue>
+          </Property>
+        </Item>
+        <Item>
+          <Property Name="CtrlID">Pending TMO, ms</Property>
+          <Property Name="CustomRule">TRUE</Property>
+          <Property Name="DscrMode">Custom</Property>
+          <Property Name="Description">Returns the timeout value used by VarMan to destroy deferred-deletion variables (see &lt;a href="#VIDetails"&gt;details&lt;/a&gt;).</Property>
+        </Item>
+        <Item>
+          <Property Name="CtrlID">variables info</Property>
+          <Property Name="CustomRule">TRUE</Property>
+          <Property Name="DscrMode">Custom</Property>
+          <Property Name="Description">Returns an array of clusters containing information about deferred-deletion variables.</Property>
+        </Item>
+        <Item>
+          <Property Name="CtrlID">variables info..name</Property>
+          <Property Name="CustomRule">TRUE</Property>
+          <Property Name="DscrMode">Custom</Property>
+          <Property Name="Description">indicates the variable name.</Property>
+        </Item>
+        <Item>
+          <Property Name="CtrlID">variables info..vch</Property>
+          <Property Name="CustomRule">TRUE</Property>
+          <Property Name="DscrMode">Custom</Property>
+          <Property Name="Description">indicates the Variable Context handle where the variable used to reside. If the Variable Context was closed, this handle is invalid.</Property>
+        </Item>
+        <Item>
+          <Property Name="CtrlID">variables info..ref_ms</Property>
+          <Property Name="CustomRule">TRUE</Property>
+          <Property Name="DscrMode">Custom</Property>
+          <Property Name="Description">is the reference millisecond timer value used as the basis for the deferred-deletion timeout calculation (see &lt;a href="#VIDetails"&gt;details&lt;/a&gt;).</Property>
+        </Item>
+      </Property>
+    </ItemRule>
+    <ItemRule ItemName="..\vi.lib\addons\CalcExpress\VarMan.llb\VM - Get metrics.vi">
+      <Property Name="DscrMode">Custom</Property>
+      <Property Name="Description">Returns VarMan memory usage information.</Property>
+      <Property Name="Control_Rules">
+        <Item>
+          <Property Name="CtrlID">object</Property>
+          <Property Name="CustomRule">TRUE</Property>
+          <Property Name="DscrMode">Custom</Property>
+          <Property Name="Description">specifies an entity whose memory usage is to be calculated:</Property>
+          <Property Name="EnumValDscr">
+            <EnumValue ID="0" STR="variable">The variable specified by &lt;b&gt;name_spec&lt;/b&gt; and &lt;b&gt;VC Handle&lt;/b&gt;.</EnumValue>
+            <EnumValue ID="1" STR="context">The Variable Context specified by &lt;b&gt;VC Handle&lt;/b&gt; and all existing variables within it.</EnumValue>
+            <EnumValue ID="2" STR="total">Total memory allocated by VarMan, including deleted variables (deferred-deletion variables).</EnumValue>
+            <EnumValue ID="3" STR="deleted">Deleted variables pending destruction (deferred-deletion variables). See the &lt;b&gt;Details&lt;/b&gt; section for &lt;a href="hprj:VM4 - Deleted Variables.vi#VIDetails"&gt;VM4 - Deleted Variables.vi&lt;/a&gt; to get more information.</EnumValue>
+          </Property>
+        </Item>
+        <Item>
+          <Property Name="CtrlID">total size, bytes</Property>
+          <Property Name="CustomRule">TRUE</Property>
+          <Property Name="DscrMode">Custom</Property>
+          <Property Name="Description">Returns the total number of bytes allocated for the specified &lt;b&gt;object&lt;/b&gt;, including variable names, aliases, values, statistics, properties, and history.</Property>
+        </Item>
+        <Item>
+          <Property Name="CtrlID">history size, bytes</Property>
+          <Property Name="CustomRule">TRUE</Property>
+          <Property Name="DscrMode">Custom</Property>
+          <Property Name="Description">Returns the number of bytes allocated to hold variable history for the specified &lt;b&gt;object&lt;/b&gt;.</Property>
+        </Item>
+      </Property>
     </ItemRule>
   </ItemRules>
 

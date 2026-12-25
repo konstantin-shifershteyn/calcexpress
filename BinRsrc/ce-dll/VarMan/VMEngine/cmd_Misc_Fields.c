@@ -39,7 +39,7 @@ MgErr vmCmd_MiscFieldAccess(
 		*err_c	= VM_ERR_INVALID_PARAMS;
 		goto out;
 	}
-	pMisc  = &(((*ctbl)->data[idx]).misc[par->idx]);	// pointer to misc field
+	pMisc  = &(((*vm_ctblHdl)->data[idx]).misc[par->idx]);	// pointer to the misc field
 
 	// Выполнить
 	// =========

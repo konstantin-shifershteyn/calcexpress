@@ -89,9 +89,9 @@ typedef struct {
 //	int32					__pad_5__;
 	uInt32					writerID;		// this value is saved to variables' writerID when a value is written to a variable [#CE_3.0.7 2026-07-23]
 	int32					oldVCH;			// used to check VC Handle changed between calls of CE Instance [#CE_3.0.2 2026-06-19]
-	uInt32					vmChangeCnt;	// used to check VarMan variable(s) deleted, this can make variable pointers invalid [#CE_3.0.2 2026-06-19]
 							// ---
 	size_t					runnerID;		// [#CE_4.0.3 2026-11-19]
+	Bool32					privateVars;	// [#CE_4.0.4-r2 2026-12-17]
 							//
 } _CE_Instance, *_CE_InstancePnt;
 // <<< #CE_3.0.2 2026-06-12
@@ -128,6 +128,7 @@ typedef struct {
 typedef	struct {
 	LVBoolean	autoVar;		// Enable auto creation of variables
 	LVBoolean	en_cpx;			// Enable complex arithmetic
+	LVBoolean	privateVars;	// [#CE_4.0.4-r2 2026-12-17]
 } _CEVI_CalcParams;
 
 #endif

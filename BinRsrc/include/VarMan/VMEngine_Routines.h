@@ -15,6 +15,7 @@
 
 #include <VarMan.h>
 #include <VMEngine.h>
+#include <VMEngine_VC.h>
 #include <VHistory.h>
 
 #ifdef  __cplusplus
@@ -59,7 +60,6 @@ MgErr	vmCmd_Var_SetAttribute(	int32 vch, LVBoolean *gbl, LStrHandle name, LStrHa
 MgErr	vmCmd_Var_Copy( _VM_2Var_Info *vars, uInt32 writerID, LVBoolean *err_f, uInt16 *err_c );
 
 // ##########################################################
-// >>> #CE_3.1.0-r6 2026-09-17
 __forceinline void  __UpdateVarWritingTime(_VarRecord *vp, uInt32 millisec, float64 timestamp)
 {
 	vp->writeCnt += 1;
@@ -68,20 +68,8 @@ __forceinline void  __UpdateVarWritingTime(_VarRecord *vp, uInt32 millisec, floa
 }
 __forceinline void  __UpdateVarWritingTimeNow(_VarRecord *vp)
 {
-//	return;
-	static Bool32	ok = FALSE;
-	static uInt32	ms = 0;
-	static float64	ts = 0.0;
-
 	vp->writeCnt += 1;
-	vp->writeMS  = MillisecsTimer();
-	if ((vp->writeMS == ms) && ok) {
-		vp->writeTS = ts;
-		return;
-	}
-	ok = TRUE;
-	ms = vp->writeMS;
-	ts = vp->writeTS = __GetTime_Labview_DBL();
+	__GetTime_MS_TS(&(vp->writeMS), &(vp->writeTS));	// >>> #CE_4.0.4-r2 2026-12-18
 }
 __forceinline void  __ReadVarWritingStats(const _VarRecord *vp, _VM_VI_WriteStats *wrStats)
 {
@@ -90,37 +78,30 @@ __forceinline void  __ReadVarWritingStats(const _VarRecord *vp, _VM_VI_WriteStat
 	wrStats->writeTS	= vp->writeTS;
 	wrStats->writeCnt	= vp->writeCnt;
 }
-// <<< #CE_3.1.0-r6 2026-09-17
 
 // ##########################################################
 
-// >>> #CE_3.0.7 2026-07-23
+// Function returns the pointer to _VarRecord enclosing the given _VarInfo
 __forceinline	_VarRecord * __fastcall	__VarInfoPnt_To_VarRecordPnt(_VarInfo *vip)
 {
-	return (_VarRecord*)((char*)vip - offsetof(_VarRecord, inf));
+	if (vip)
+		return (_VarRecord*)((char*)vip - offsetof(_VarRecord, inf));
+	return NULL;
 }
-// <<< #CE_3.0.7 2026-07-23
 
+// Function returns the pointer to _VarRecord of the variable specified by name and VC handle
 _VarRecord * __fastcall __GetVarPointer( int32 vch, LVBoolean *glob, LStrHandle name, int32 *pVCIndex, uInt16 *err_c);
-/*
-__forceinline _VarInfo * __fastcall GetVarPointer( int32 *vch, LVBoolean *glob, LStrHandle name, uInt16 *err_c)
-{
-	_VarRecord	*vp;
-	if (vp = __GetVarPointer(vch, glob, name, NULL, err_c))
-		return &(vp->inf);
-	return NULL;	// err_f и err_c уже установлены
-}
-*/
-// -----------------------------------
+
+// Function returns the pointer to _VarInfo of the variable specified by name and VC handle
 __forceinline _VarInfo * __fastcall __vmCmd_VarPointer( int32 vch, LVBoolean *glob, LStrHandle name, uInt16 *err_c)
 {
 	_VarRecord	*vp;
-//DbgPrintf(__FUNCTION__"()");
 	if ( vp = __GetVarPointer(vch, glob, name, NULL, err_c) )
 		return &(vp->inf);
-	return NULL;	// err_f и err_c уже установлены
+	return NULL;	// err_c is already set
 }
 // -----------------------------------
+// Function copies variable data from one _VarInfo to another
 __forceinline MgErr __fastcall Var_Copy( _VarInfo *dst, _VarInfo *src)
 {
 	dst->num = src->num;
@@ -137,22 +118,7 @@ __forceinline MgErr __fastcall Var_Copy( _VarInfo *dst, _VarInfo *src)
 }
 
 
-// >>> #CE_3.0.2 2026-06-19
-// this is used to signal CE (and CSE) that something (= a variable) was deleted in VarMan
-// so, CE should renew pointers to variables it uses.
-extern	uInt32	_DelVarCnt;
-__forceinline	uInt32	VM_HardChangeCounter()	{ return _DelVarCnt; }
-// <<< #CE_3.0.2 2026-06-19
-
-// >>> #CE_3.0.2 2026-06-08 : deprecated
-//void	__vmCmd_Lock		(void);
-//void	__vmCmd_Unlock		(void);
-//void	__vmCmd_LockWFlag	(int32 *flag);
-//void	__vmCmd_UnlockWFlag	(int32 *flag);
-//void	__vmCmd_LockWCnt	(int32 *counter);
-//void	__vmCmd_UnlockWCnt	(int32 *counter);
-// <<< #CE_3.0.2 2026-06-08
-// -----------------------------
+// ===============================================
 
 MgErr	vmCmd_Alias_Operation(	int32 *vch, LVBoolean *gbl, LStrHandle name, _VarInfo *par, LVBoolean *err_f, uInt16 *err_c);
 MgErr	vmCmd_Alias_InfoList(	_VarInfo *dout, LVBoolean *err_f, uInt16 *err_c);
@@ -171,6 +137,24 @@ MgErr	_VHistory_Destroy(	_VarRecord *vp);
 MgErr	_VHistory_Reset(	_VarRecord *vp);
 MgErr	_VHistory_Config(	_VarRecord *vp, _VHistParams *hpars);
 MgErr	_VHistory_AddCurValue(_VarRecord *vp);
+
+
+// ##################################################
+_HashTableRec *	HashTable_create(void);
+MgErr	Var_Create(	_HashTableRec	*hktbl,
+					uChar			*pntName,
+					int32			lenName,
+					_VarInfo		*pars,
+					uInt32			writerID,
+					_VM_EXT_FUNC	*extfunc,
+					void			*extdata,
+					_VarRecord		**vpp,
+					LVBoolean		*err_f,
+					uInt16			*err_c);
+MgErr	Var_Delete    (_HashTableRec* hktbl, LStrHandle name, Bool32 destroy);
+MgErr	Var_Delete_All(_HashTableRec* hktbl, Bool32 destroy);
+
+// ###########################################################
 
 #ifdef  __cplusplus
 }

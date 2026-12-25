@@ -928,6 +928,10 @@
 				<param name="Local" value="vi_CSE_-_Execute_Parsed_Script.html">
 				</OBJECT>
 			<LI> <OBJECT type="text/sitemap">
+				<param name="Name" value="CSE - Is Script Running.vi">
+				<param name="Local" value="vi_CSE_-_Is_Script_Running.html">
+				</OBJECT>
+			<LI> <OBJECT type="text/sitemap">
 				<param name="Name" value="CSE - Not A CSE RefNum.vi">
 				<param name="Local" value="vi_CSE_-_Not_A_CSE_RefNum.html">
 				</OBJECT>
@@ -985,6 +989,10 @@
 					<param name="Name" value="CSE - Link Statement to Source Script.vi">
 					<param name="Local" value="vi_CSE_-_Link_Statement_to_Source_Script.html">
 					</OBJECT>
+				<LI> <OBJECT type="text/sitemap">
+					<param name="Name" value="CSE - Max call chain depth.vi">
+					<param name="Local" value="vi_CSE_-_Max_call_chain_depth.html">
+					</OBJECT>
 			</UL>
 		</UL>
 
@@ -1030,6 +1038,10 @@
 					<param name="Local" value="vi_VM_-_Get_list_of_contexts.html">
 					</OBJECT>
 				<LI> <OBJECT type="text/sitemap">
+					<param name="Name" value="VM - Get metrics">
+					<param name="Local" value="vi_VM_-_Get_metrics.html">
+					</OBJECT>
+				<LI> <OBJECT type="text/sitemap">
 					<param name="Name" value="VM - Initializing.vi">
 					<param name="Local" value="vi_VM_-_Initializing.html">
 					</OBJECT>
@@ -1056,6 +1068,10 @@
 				<LI> <OBJECT type="text/sitemap">
 					<param name="Name" value="VM - Variable Info.vi">
 					<param name="Local" value="vi_VM_-_Variable_Info.html">
+					</OBJECT>
+				<LI> <OBJECT type="text/sitemap">
+					<param name="Name" value="VM4 - Deleted Variables.vi">
+					<param name="Local" value="vi_VM4_-_Deleted_Variables.html">
 					</OBJECT>
 			</UL>
 			<!-- ***********  Level: 3  *********** -->

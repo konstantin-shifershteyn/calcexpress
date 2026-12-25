@@ -256,7 +256,7 @@ int32 SkipBlanksAndComments(_ScrParserInst	*pi,
 #pragma warning (disable: 4035)
 CSE_PRIVATEFUNC	__inline int32	CharType(uChar Sym)
 {
-	static  uChar	CTTbl[256] = 
+	static  const uChar	CTTbl[256] = 
 	{
 	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 ,
 	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 ,
@@ -311,7 +311,7 @@ int32 testKeyword(_ScrParserInst *pi, int32 begOff, int32 endOff)
 		int32	code;
 	} _kwrd_info;
 
-	static	_kwrd_info	kw[] = {
+	static const	_kwrd_info	kw[] = {
 		{ "if"			, 2	, OP_IF			},
 		{ "else"		, 4	, OP_ELSE		},
 		{ "for"			, 3	, OP_FOR		},
@@ -322,7 +322,7 @@ int32 testKeyword(_ScrParserInst *pi, int32 begOff, int32 endOff)
 		{ "continue"	, 8	, OP_CONTINUE	},
 		{ "return"		, 6	, OP_RETURN		}
 	};
-	static	kwSize = sizeof(kw)/sizeof(_kwrd_info);
+	const	kwSize = sizeof(kw)/sizeof(_kwrd_info);
 
 
 	uChar	*pnt;

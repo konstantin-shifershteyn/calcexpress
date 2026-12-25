@@ -11,6 +11,11 @@
 #include <CSE.h>
 #include <RsrcManager.h>
 
+// >>> #CE_4.0.4 2026-12-10
+#define	WINDOWS_IGNORE_PACKING_MISMATCH
+#include <windows.h>
+// <<< #CE_4.0.4 2026-12-10
+
 // =====================================================================
 // lock/unlock the CSE Instance Context via the Resource Access Manager.
 // =====================================================================

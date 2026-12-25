@@ -177,6 +177,7 @@ typedef	struct  _iPScrInst	{
 	//
 	size_t			runnerID;			// [#CE_4.0.3 2026-11-20]
 	Bool32			*pCeCancelTag;		// is used in FuncVIs to check an abort signal	[#CE_4.0.3 2026-11-29]
+	Bool32			privateVars;		// [#CE_4.0.4-r2 2026-12-17]
 
 } iPScrInstance, *iPScrInstancePnt;
 STATIC_ASSERT_PNT_BYTES_OFFSET(iPScrInstance,Script);

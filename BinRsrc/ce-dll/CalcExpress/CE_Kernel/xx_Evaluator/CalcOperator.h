@@ -26,8 +26,8 @@ typedef struct {
 	_op_cdb		exec_cdb;
 } _OpsNames;
 
-extern	_OpsNames	op1_names[];	// list of unary operators
-extern	_OpsNames	op2_names[];	// list of binary operators
+extern	const	_OpsNames	op1_names[];	// list of unary operators
+extern	const	_OpsNames	op2_names[];	// list of binary operators
 
 // >>> #CE_3.0.5 2025-07-14
 MgErr op_opd1	( _CE_Instance   *ip, _op_dbl exec_dbl, _op_cdb exec_cdb, _OperandBase *Lopd, LVBoolean *err_f);

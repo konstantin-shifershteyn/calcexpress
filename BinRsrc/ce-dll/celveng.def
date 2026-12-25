@@ -83,6 +83,8 @@ EXPORTS
 
 	viVMMetrics
 
+	viDeletedVariables			; #CE_4.0.4 2026-12-15
+
 ; =========================
 ; *** CalcExpress functions
 ; =========================

@@ -39,10 +39,10 @@ MgErr __cdecl	viVarAttribute(
 	LVBoolean	errf = LVFALSE;
 	MgErr		err = noErr;
 
-//	if (*err_f) {
-//		*err_c = VM_ERR_INPUTERROR;
-//		return noErr;
-//	}
+// >>> #CE_4.0.4-r2 2026-12-18
+	if (__VC_ErrorIfOwned(vch, err_c, NULL))
+		return noErr;
+// <<< #CE_4.0.4-r2 2026-12-18
 
 	switch(cmd) {
 		default :

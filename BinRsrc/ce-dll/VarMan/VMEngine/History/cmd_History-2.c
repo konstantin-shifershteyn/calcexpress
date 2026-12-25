@@ -32,24 +32,22 @@ MgErr vmCmd_History_Preset(
 	}
 	*err_c = VM_ERR_NOERROR;
 
-	VARMAN_LOCK_EXCLUSIVE();
-
-	// ------------------------------
-	// *** search for the variable
-	// ------------------------------
+	// ### find the variable
 	glob = (vch == -1);
 	if ( !(vp = __GetVarPointer(vch, &glob, name, NULL, err_c))) {
 		*err_f	= LVTRUE;
-		goto out;			// err_f и err_c уже установлены
+		return noErr;			// err_c is already set
 	}
+
+	VARMAN_LOCK_VARIABLE(vp, TRUE);			// >>> #CE_4.0.4 2026-12-11
 	if (!(vp->hist)) {
 		*err_f = LVTRUE;
 		*err_c = VM_ERR_HIST_NOHISTORY;
-		goto out;
 	}
-	err = _VHistory_Preset(vp, type, time, data, wrid, append, err_f, err_c);
-out:
-	VARMAN_UNLOCK_EXCLUSIVE();
+	else {
+		err = _VHistory_Preset(vp, type, time, data, wrid, append, err_f, err_c);
+	}
+	VARMAN_UNLOCK_VARIABLE(vp, TRUE);		// >>> #CE_4.0.4 2026-12-11
 
 	return	err;
 }

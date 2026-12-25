@@ -21,8 +21,7 @@ __inline int32	__compare_opd( _OperandBase *Lopd, _OperandBase *Ropd )
 	if (_prepare_operand(Lopd, &arg1, &itComplex)) goto nonNum;
 	if (_prepare_operand(Ropd, &arg2, &itComplex)) goto nonNum;
 
-	// количество элементов в массиве
-	// ==============================
+	// ### number of elements in the array
 	size = arg1.size1 * arg1.size2;
 	if (size != arg2.size1 * arg2.size2)	//если размер разный, то НЕ РАВНЫ
 		return 0;
@@ -39,34 +38,30 @@ __inline int32	__compare_opd( _OperandBase *Lopd, _OperandBase *Ropd )
 	}
 	return 1;
 nonNum:
-	// Для не числовых типов данных
-	// ============================
+	// ### for non-numeric datatypes
 	return	LStr_Cmp(Lopd->str,Ropd->str);
 }
 
 // ------------------------------------------------------
-// Функция выполняет проверку на равенство двух операндов
+// Compares two operands for equality
 // ------------------------------------------------------
-// >>> #CE_3.0.5 2026-07-12
+// >>> #CE_4.0.4-r2 2026-12-20 : REVAMPED
 MgErr CompareOperandsForEquality(
 			_CE_Instance	*ip,
 			_Operand		*Lopd,
 			_Operand		*Ropd,
 			LVBoolean		*err_f)
 {
-	uInt32			VMLOCKFLAGS = 0;
+	uInt32			lLockFlags = OPDVARDATAREF_NOLOCK;	// >>> #CE_4.0.4 2026-12-10
+	uInt32			rLockFlags = OPDVARDATAREF_NOLOCK;	// >>> #CE_4.0.4 2026-12-10
 	_OperandBase	*lValue, *rValue;
 	int32			value = 0;
 	LVBoolean		errf = LVFALSE;
-	MgErr			err;
+	MgErr			err = noErr;
 
-	// ### preparation: left operand
-	err = OpdStack_OpdVarDataRef(ip, TRUE, Lopd, &lValue, &errf, &VMLOCKFLAGS, OPDVARDATAREF_LOCKSOFT);
-	if (err || errf)
-		goto out;
-	// ### preparation: right operand
-	err = OpdStack_OpdVarDataRef(ip, TRUE, Ropd, &rValue, &errf, &VMLOCKFLAGS, OPDVARDATAREF_LOCKSOFT);
-	if (err || errf)
+	// ### prepare operands
+	err = Operand_2VarsDataRef(ip, FALSE, Lopd, &lValue, Ropd, &rValue, &errf, &lLockFlags, &rLockFlags);
+	if (err || *err_f)
 		goto out;
 
 	// ### comparison
@@ -83,18 +78,23 @@ MgErr CompareOperandsForEquality(
 		value = __compare_opd(lValue, rValue);
 	}
 out:
-#pragma warning (push)
-#pragma warning (disable: 26110)	// MS Code Analyser can't understand the idea
-	if (VMLOCKFLAGS != OPDVARDATAREF_NOLOCK)	VARMAN_UNLOCK_SHARED();
-#pragma warning (pop)
+	if ((lLockFlags != OPDVARDATAREF_NOLOCK) && (rLockFlags != OPDVARDATAREF_NOLOCK)) {
+		CE_VARMAN_UNLOCK_2VARIABLES(ip, __VarInfoPnt_To_VarRecordPnt(Lopd->vpnt), lLockFlags == OPDVARDATAREF_LOCKHARD, __VarInfoPnt_To_VarRecordPnt(Ropd->vpnt), rLockFlags == OPDVARDATAREF_LOCKHARD);
+	}
+	else {
+		if (lLockFlags != OPDVARDATAREF_NOLOCK)	CE_VARMAN_UNLOCK_VARIABLE(ip, __VarInfoPnt_To_VarRecordPnt(Lopd->vpnt), FALSE);
+		if (rLockFlags != OPDVARDATAREF_NOLOCK)	CE_VARMAN_UNLOCK_VARIABLE(ip, __VarInfoPnt_To_VarRecordPnt(Ropd->vpnt), FALSE);
+	}
 
 	Lopd->type = OPTYPE_DBL;
 	Lopd->num  = (float64)value;
+
 	// >>> #CE_3.0.5 2025-07-15 : disabled: indexation is only used with OPTYPE_IDENT, but if we keep var name in the Operands Stack, we also must keep its indexation
 	//_IndexInfo_ResetIndexation(Lopd);		// CHECK_ME: reset indexation in Lopd ? 
+
 	if (errf) {
 		*err_f = errf;
 	}
 	return err;
 }
-// <<< #CE_3.0.5 2026-07-12
+// <<< #CE_4.0.4-r2 2026-12-20 : REVAMPED

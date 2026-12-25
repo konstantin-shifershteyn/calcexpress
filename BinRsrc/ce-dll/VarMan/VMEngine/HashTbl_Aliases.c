@@ -50,7 +50,7 @@ _AliasRecord * Alias_Find(
 						int32			nameLen)
 {
 	if (!list) {
-		list = aht[ AliasHashKey(namePnt,nameLen) ];
+		list = vm_aht[ AliasHashKey(namePnt,nameLen) ];
 	}
 	// найти алиас в списке
 	// ----------------
@@ -87,20 +87,20 @@ MgErr Alias_Create(	char		*pntName,
 
 	hkey = AliasHashKey(pntName, lenName);
 
-	// Поиск алиаса для предотвращения дублирования
+	// Does the alias name already exist?
 	// --------------------------------------------
-	if ( Alias_Find( aht[hkey], pntName, lenName) ) {
+	if ( Alias_Find( vm_aht[hkey], pntName, lenName) ) {
 		*err_f	= LVTRUE;
 		*err_c	= VM_ERR_ALIAS_NONUNIQUE;
 		return noErr;
 	}
 
-	// Выделить память под запись об алиасе
+	// Allocate memory for the alias record
 	// ------------------------------------
 	if (!(ap = (_AliasRecord *)ce_DSNewPtr(sizeof(_AliasRecord)) ))
 		return  mFullErr;
 
-	// ***	сохраняем имя алиаса
+	// ***	save the alias name
 	ap->name = (LStrHandle)DSNewHandle( sizeof(LStr) + lenName );
 	if (!(ap->name)) {
 		DSDisposePtr(ap);
@@ -109,16 +109,16 @@ MgErr Alias_Create(	char		*pntName,
 	LStrLen(*(ap->name)) = lenName;
 	_MoveBlock(pntName, LStrBuf(*(ap->name)), lenName);
 
-	// ***	сохраняем информацию о переменной
+	// ***	save information on the variable
 	ap->vcIndex	= vcIndex;	// index in VC Table
 	ap->var		= vp;		// pointer to variable record
 
-	// ***	сохранить информацию об алиасе в записе о переменной
+	// ***	save the pointer to the alias in the variable record
 	vp->alias	= ap;
 
-	// ***	занести в нужный список таблицы алиасов
-	ap->lnkHashList	= aht[hkey];
-	aht[hkey]	= ap;
+	// ***	put the alias to the proper alias list in the alias hash table
+	ap->lnkHashList	= vm_aht[hkey];
+	vm_aht[hkey]	= ap;
 
 	return noErr;
 }
@@ -160,7 +160,7 @@ MgErr Alias_Destroy( _AliasRecord *ap)
 	// ----------------
 	// найти алиас чтобы удалить из списка
 	// ----------------
-	cur  = aht[idx];
+	cur  = vm_aht[idx];
 	prev = NULL;
 	while(cur) {
 //		if ( LStr_Cmp(ap->name, cur->name) ) {
@@ -168,14 +168,15 @@ MgErr Alias_Destroy( _AliasRecord *ap)
 			// нашли алиас
 			// *** удалить из общего списка
 			if (prev)	prev->lnkHashList = cur->lnkHashList;
-			else		aht[idx]   	  = cur->lnkHashList;
+			else		vm_aht[idx]   	  = cur->lnkHashList;
 
 			// *** удалить запись об алиасе в записи переменной
 			ap->var->alias	= NULL;
 
 			return	Alias_FreeMem(ap);
 		}
-		prev = cur; cur = cur->lnkHashList;
+		prev = cur;
+		cur = cur->lnkHashList;
 	}
 	return noErr;
 }
@@ -188,19 +189,19 @@ MgErr AliasHashTable_DestroyAll(void)
 	_AliasRecord	*ap, *alist;
 	MgErr			err = noErr, errtmp;
 
-	if (!aht) return noErr;
+	if (!vm_aht) return noErr;
 
 	// --------------------------
 	// Очистить списки переменных
 	// --------------------------
 	for (i=0; i < ALIAS_HASH_TABLE_SIZE; i++) {
-		alist = aht[i];
+		alist = vm_aht[i];
 		while (alist) {
 			ap	= alist;
 			alist	= alist->lnkHashList;
 			if (errtmp = Alias_FreeMem(ap))	err = errtmp;
 		}
-		aht[i] = NULL;
+		vm_aht[i] = NULL;
 	}
 	return err;
 }
@@ -212,7 +213,7 @@ MgErr AliasHashTable_Clear(void)
 	int	i;
 
 	for (i=0; i < ALIAS_HASH_TABLE_SIZE; i++) {
-		aht[i] = NULL;
+		vm_aht[i] = NULL;
 	}
 	return noErr;
 }

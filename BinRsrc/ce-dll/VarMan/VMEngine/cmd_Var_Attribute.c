@@ -29,14 +29,13 @@ MgErr	vmCmd_Var_GetAttribute(
 	}
 	*err_c = VM_ERR_NOERROR;
 
-	VARMAN_LOCK_SHARED();		// >>> #CE_3.0.2 2026-06-08
-	//	EnterCriticalSection( &ctblLock );
-
-	// *** найти переменную
+	// *** find the variable
 	if ( !(vp = __GetVarPointer(vch, glob, name, NULL, err_c)) ) {
 		*err_f	= LVTRUE;
-		goto out;
+		return noErr;
 	}
+	VARMAN_LOCK_VARIABLE(vp, FALSE);				// >>> #CE_4.0.4 2026-12-11
+
 	if (type)		*type		= vp->inf.type;
 	if (nval)		*nval		= vp->inf.num;
 	if (writerID)	*writerID	= vp->writerID;		// >>> #CE_3.0.7 2026-07-26
@@ -44,9 +43,7 @@ MgErr	vmCmd_Var_GetAttribute(
 	if (vp->attrib)	err = LStr_Copy(attribute, vp->attrib);
 	else			err = LStr_Clear(attribute);		// if attribute is not created
 
-out:
-	VARMAN_UNLOCK_SHARED();		// >>> #CE_3.0.2 2026-06-08
-	//	LeaveCriticalSection( &ctblLock );
+	VARMAN_UNLOCK_VARIABLE(vp, FALSE);				// >>> #CE_4.0.4 2026-12-11
 	return err;
 }
 
@@ -72,20 +69,18 @@ MgErr	vmCmd_Var_SetAttribute(
 	}
 	*err_c = VM_ERR_NOERROR;
 
-	VARMAN_LOCK_EXCLUSIVE();
-
-	// *** найти переменную
+	// *** find the variable
 	if ( !(vp = __GetVarPointer(vch, glob, name, NULL, err_c)) ) {
 		*err_f	= LVTRUE;
-		goto out;
+		return noErr;
 	}
+	VARMAN_LOCK_VARIABLE(vp, TRUE);		// >>> #CE_4.0.4 2026-12-11
+
 	if (type)	*type	= vp->inf.type;
 	if (nval)	*nval	= vp->inf.num;
 
 	err = LStr_CopyOrCreate(&(vp->attrib), attribute);
 
-out:
-	VARMAN_UNLOCK_EXCLUSIVE();
-
+	VARMAN_UNLOCK_VARIABLE(vp, TRUE);		// >>> #CE_4.0.4 2026-12-11
 	return err;
 }

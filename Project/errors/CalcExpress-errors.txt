@@ -64,13 +64,16 @@ VarMan error: Context name not found. A variable context with the specified name
 VarMan error: Invalid parameter. Generic error caused by invalid parameter(s) passed to VarMan. Typically, this error is never returned by VarMan VIs.
 </nierror>
 <nierror code="7020">
-Generic VarMan error. Possible reasons: VarMan lacks some required resources, or too many variable contexts are opened, or time of demo session expired.
+Generic VarMan error. Possible reasons: VarMan lacks some required resources or too many variable contexts are opened.
 </nierror>
 <nierror code="7021">
 VarMan error: Memory full. There is not enough memory to complete the specified operation.
 </nierror>
 <nierror code="7022">
 VarMan error: Unrecognized LabVIEW manager error was encountered.
+</nierror>
+<nierror code="7023">
+VarMan error: Variable Context is currently in private use by a CalcExpress or CSE instance.
 </nierror>
 <nierror code="7100">
 CalcExpress: Invalid CSE RefNum.

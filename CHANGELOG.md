@@ -1,5 +1,28 @@
 # CalcExpress Toolkit Changelog
 
+## VERSION 4.1.0
+
+### Variable Manager, CalcExpress, and CSE
+
+* Major revamp to improve the performance of the Variable Manager and script engine:
+  * Variable management is significantly better optimized for multithreaded applications.
+  * New per-variable synchronization reduces cross-thread contention, speeding up script execution.
+  * Added an option to bypass synchronization when variables do not need to be shared, further accelerating script execution.
+  * Optimized variable statistics collection speeds up variable writes.
+* VIs:
+  * Updated multiple CalcExpress, CSE, and Variable Manager VIs.
+  * Added a new 'Private Variables' option to CalcExpress and CSE VIs to accelerate execution when variables are not shared.
+  * Added new Variable Manager VIs.
+* VarMan Spy:
+  * Updated to support the new Variable Manager features.
+* Examples:
+  * Added new example VIs demonstrating parallel script execution and variable sharing.
+  * Updated several existing example VIs.
+* Help
+  * Updated for new and modified VIs.
+
+---
+
 ## VERSION 4.0.3
 
 ### CalcExpress and CSE
@@ -35,6 +58,7 @@
 * `[ce] CalcExpress - Abort Evaluation.vi` now has a new `action` input.
 * Updated several low-level subVIs to support the new functionality.
 
+---
 
 ## VERSION 4.0.1
 

@@ -36,11 +36,11 @@ MgErr vmCmd_Context_InfoList(
 
 	// ***	Determine number of opened contexts
 	vcNum = 0;
-	for (i=0; i < (*ctbl)->dimSize; i++) {
-		if ( ((*ctbl)->data[i].key != -1)&&(i != CTBL_GBLIDX) ) {
+	for (i=0; i < (*vm_ctblHdl)->dimSize; i++) {
+		if ( ((*vm_ctblHdl)->data[i].key != -1)&&(i != CTBL_GBLIDX) ) {
 			// ----------
 			if (fCreator)
-				if (!LStr_iCmp(Creator, (*ctbl)->data[i].Creator))
+				if (!LStr_iCmp(Creator, (*vm_ctblHdl)->data[i].Creator))
 					continue;
 			// ----------
 			vcNum += 1;
@@ -54,16 +54,16 @@ MgErr vmCmd_Context_InfoList(
 
 	// ***	Fill in the output string with context handles (they are int32)
 	pnt = (int32*)LStrBuf(*(dout->str));
-	for (i=0; (i < (*ctbl)->dimSize) && vcNum; i++) {
-		if ( ((*ctbl)->data[i].key != -1) && (i != CTBL_GBLIDX) ) {
+	for (i=0; (i < (*vm_ctblHdl)->dimSize) && vcNum; i++) {
+		if ( ((*vm_ctblHdl)->data[i].key != -1) && (i != CTBL_GBLIDX) ) {
 			// ----------
 			if (fCreator)
-				if (!LStr_iCmp(Creator, (*ctbl)->data[i].Creator))
+				if (!LStr_iCmp(Creator, (*vm_ctblHdl)->data[i].Creator))
 					continue;
 			// ----------
 			vcNum -= 1;
 			dout->num += 1;
-			*pnt++ = (*ctbl)->data[i].key;
+			*pnt++ = (*vm_ctblHdl)->data[i].key;
 		}
 	}
 out:

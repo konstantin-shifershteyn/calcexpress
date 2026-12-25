@@ -44,7 +44,7 @@ BEGIN
 		VALUE "FileDescription",	"CalcExpress Toolkit, Core DLL\0"
 		VALUE "FileVersion",		__zstringizing(DLL_FSTR_VERSION)
 		VALUE "InternalName",		__zstringizing(CE_DLL_NAME)		//"celveng\0"
-		VALUE "LegalCopyright",		COPYRIGHT
+		VALUE "LegalCopyright",		PRODUCT_COPYRIGHT
 	//	VALUE "LegalTrademarks",	"\0"
 		VALUE "OriginalFilename",	__zstringizing(CE_DLL_FULLNAME)		//"celveng.dll\0"
 	//	VALUE "PrivateBuild",		"\0"

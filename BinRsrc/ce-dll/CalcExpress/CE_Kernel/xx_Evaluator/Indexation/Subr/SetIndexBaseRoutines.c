@@ -26,7 +26,7 @@ void  set_element_of_A1CDB( _dbl_operand *opd,  int32 idx,  float64 *src )
 
 void  set_element_of_A1STR( _str_operand *opd,  int32 idx,  LStr **src )
 {
-static	LStr	nulStr	= {0, 0};
+//static	LStr	nulStr	= {0, 0};
 	if ((idx >= 0) && (idx < opd->size1))	*(opd->array + idx) = *src;
 }
 
@@ -54,7 +54,7 @@ void  set_element_of_A2CDB(_dbl_operand *opd, int32 i1r, int32 i2c, float64 *src
 
 void  set_element_of_A2STR(_str_operand *opd, int32 i1r, int32 i2c, LStr **src)
 {
-	static	LStr	nulStr	= {0, 0};
+//	static	LStr	nulStr	= {0, 0};
 	if ((i2c >= 0) && (i2c < opd->size2))
 		if ((i1r >= 0) && (i1r < opd->size1))
 			*(opd->array + (i1r * opd->size2 + i2c)) = *src;

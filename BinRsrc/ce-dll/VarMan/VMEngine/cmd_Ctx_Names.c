@@ -67,7 +67,7 @@ MgErr vmCmd_vcNames_Assign(
 		}
 	}
 	// ### assign the context name
-	err = LStr_Copy((*ctbl)->data[idx].vcName, vcName);
+	err = LStr_Copy((*vm_ctblHdl)->data[idx].vcName, vcName);
 
 out:
 	VARMAN_UNLOCK_EXCLUSIVE();
@@ -106,7 +106,7 @@ MgErr vmCmd_vcNames_GetName(
 		}
 	}
 	// Скопировать имя
-	err = LStr_Copy(vcName , (*ctbl)->data[idx].vcName);
+	err = LStr_Copy(vcName , (*vm_ctblHdl)->data[idx].vcName);
 out:
 	VARMAN_UNLOCK_SHARED();
 
@@ -146,7 +146,7 @@ NotFound:
 	}
 	else {
 		if (idx == CTBL_GBLIDX)	*handle = -1;
-		else			*handle = (*ctbl)->data[idx].key;
+		else			*handle = (*vm_ctblHdl)->data[idx].key;
 	}
 
 	VARMAN_UNLOCK_SHARED();

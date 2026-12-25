@@ -15,11 +15,13 @@ MgErr EvalOperator(		_CE_Instance	*ip,
 {
 	_Operand		*Lopd, *Ropd;
 	_Operand		*Vopd = NULL;		// >>> #CE_3.0 2025-04-20
-	_OperandBase	*lValue;			// >>> #CE_3.0.5 2026-07-12 : pointer to actual value, either _Operand in Operand Stack or _VarInfo in VarMan
-	_OperandBase	*rValue;			// >>> #CE_3.0.5 2026-07-12 : pointer to actual value, either _Operand in Operand Stack or _VarInfo in VarMan
+	_OperandBase	*lValue;			// >>> #CE_3.0.5 2026-07-12 : pointer to actual value, either _Operand in the Operand Stack or _VarInfo in VarMan
+	_OperandBase	*rValue;			// >>> #CE_3.0.5 2026-07-12 : pointer to actual value, either _Operand in the Operand Stack or _VarInfo in VarMan
 	_VarRecord		*vp;				// >>> #CE_3.0.7 2026-07-25 : we need it to complete writing to a variable when doing direct access
 	char			*opname;
-	uInt32			VMLOCKFLAGS = OPDVARDATAREF_NOLOCK;
+	uInt32			lLockFlags = OPDVARDATAREF_NOLOCK;	// >>> #CE_4.0.4 2026-12-10
+	uInt32			rLockFlags = OPDVARDATAREF_NOLOCK;	// >>> #CE_4.0.4 2026-12-10
+	Bool32			sameVars = FALSE;
 	Bool32			isAssign = FALSE;
 	LVBoolean		errf = LVFALSE;		//*err_f;
 	MgErr			err = noErr;
@@ -41,21 +43,9 @@ MgErr EvalOperator(		_CE_Instance	*ip,
 		case CAT_CINDEX :	err = CE_Error(ip, "Unexpected closing bracket ']'",NULL,NULL);
 					errf = LVTRUE;
 					goto out;
-// >>> #CE_3.0.5 2025-07-17 : this code is called in the main Evaluator function
+// >>> #CE_3.0.5 2025-07-17 : these categories are handled in the main Evaluator function
 //		case CAT_INDEX:
-//					err = IndexingOperator(ip, op, &errf);
-//					goto out;
-// <<< #CE_3.0.5 2025-07-17
-// >>> #CE_3.0.5 2025-07-17 : this code is called in the main Evaluator function
 //		case CAT_SEMICOLON:
-//					Lopd = OpdStack_TopPnt( ip, &errf);
-//					OpdStack_DecLength( ip, &errf);
-//					if ((Lopd->type == OPTYPE_IDENT) && (Lopd->vpnt == NULL)) {	// >>> #CE_3.0.5 2025-07-15 : check only if variable was not evaluated
-//						OpdStack_VerifyOperand( ip, Lopd, &errf);
-//					}
-//					// >>> #CE_3.0.5 2025-07-15 : disabled: indexation is only used with OPTYPE_IDENT, but if we keep var name in the Operands Stack, we also must keep its indexation
-//					//_IndexInfo_ResetIndexation(Lopd);		// >>> #CE_3.0.4 2026-07-05
-//					goto exit;
 // <<< #CE_3.0.5 2025-07-17
 		case CAT_COMMA :
 					Ropd = OpdStack_TopPnt( ip, &errf);
@@ -64,26 +54,25 @@ MgErr EvalOperator(		_CE_Instance	*ip,
 					if ((Lopd->type == OPTYPE_IDENT) && (Lopd->vpnt == NULL)) {	// >>> #CE_3.0.5 2025-07-15 : check only if variable was not evaluated
 						OpdStack_VerifyOperand( ip, Lopd, &errf);
 					}
-					// >>> #CE_3.0.5 2025-07-15 : disabled: indexation is only used with OPTYPE_IDENT, but if we keep var name in the Operands Stack, we also must keep its indexation
+					// >>> #CE_3.0.5 2025-07-15 : disabled: indexation is only used with OPTYPE_IDENT, but if we keep var name in the Operand Stack, we also must keep its indexation
 					//_IndexInfo_ResetIndexation(Lopd);		// >>> #CE_3.0.4 2026-07-05
 					err = Swap_Operands(Ropd, Lopd);
 					goto exit;
 
-// >>> #CE_3.0 2025-04-21 / 2025-03-22
 		case CAT_INCPREF :	// ### Prefix Increment/Decrement operators (++/--)
 					Lopd = OpdStack_TopPnt(ip, &errf);
 					if (errf)
 						goto error_MissingOperand;
 					if ((Lopd->type != OPTYPE_IDENT) || Lopd->deref)		// >>> #CE_3.0.5 2025-07-14
 						goto error_OperandNotVar;
-// >>> #CE_3.0.5 2025-07-14
+
 					Vopd = &(ip->LOpd);
 					copy_operand(Lopd, Vopd);	// copy var name and indexation info, they can be used to write the variable's value
 
-					err = OpdStack_OpdVarDataRef(ip, TRUE, Lopd, &lValue, &errf, &VMLOCKFLAGS, OPDVARDATAREF_LOCKHARD);
+					err = Operand_VarDataRef(ip, TRUE, Lopd, &lValue, &errf, &lLockFlags, OPDVARDATAREF_LOCKHARD);	// >>> #CE_4.0.4 2026-12-10
 					if (err || errf)
 						goto exit;
-					Lopd->deref = TRUE;			// >>> #CE_3.0.5 2025-07-14 : dereferce the operand form its variable
+					Lopd->deref = TRUE;			// >>> #CE_3.0.5 2025-07-14 : dereference the operand form its variable
 
 					// === execute
 					err = exec_IncrementDecrement(ip, op, lValue, &errf);
@@ -91,12 +80,13 @@ MgErr EvalOperator(		_CE_Instance	*ip,
 						goto exit;
 
 					if (lValue == (_OperandBase*)Lopd)	{	// TRUE if lValue doesn't refer to a variable (i.e. Operand Stack contains a value)
-						// === operation has been performed on data in the left-hand operand (top of the Operands Stack)
+						// === operation has been performed on data in the left-hand operand (top of the Operand Stack)
 						// === this means the top of Operand Stack contains the new value and it must be applied to the variable
 						// === IMPORTANT: it's typically not a whole variable value but a result of indexation
 						// === so, we copy the operand value to the variable, according to indexation
-						err = SetVarValue(ip, Vopd, lValue, &errf, VMLOCKFLAGS == OPDVARDATAREF_NOLOCK);
-						// >>> #CE_3.0.5 2025-07-15 : disabled: indexation is only used with OPTYPE_IDENT, but if we keep var name in the Operands Stack, we also must keep its indexation
+						err = SetVarValue(ip, Vopd, lValue, &errf, FALSE, FALSE);		// >>> #CE_4.0.4-r2 2026-12-20
+
+						// >>> #CE_3.0.5 2025-07-15 : disabled: indexation is only used with OPTYPE_IDENT, but if we keep var name in the Operand Stack, we also must keep its indexation
 						//_IndexInfo_ResetIndexation(Lopd);
 					}
 					else {
@@ -105,11 +95,10 @@ MgErr EvalOperator(		_CE_Instance	*ip,
 						__UpdateVarWritingTimeNow(vp);			// >>> #CE_3.1.0-r6 2026-09-17
 						if (vp->hist)
 							err = _VHistory_AddCurValue(vp);	// >>> #CE_3.0.7 2026-07-25
-						// === operation has been performed directly on the vatiable 
+						// === operation has been performed directly on the variable 
 						// === we preserve all the variable info on the top of the Operand Stack (i.e. result of operation is the variable)
 					}
 					goto exit;
-// <<< #CE_3.0.5 2025-07-14
 
 		case CAT_INCPOST :	// ### Postfix Increment/Decrement operators (++/--)
 					Lopd = OpdStack_TopPnt(ip, &errf);
@@ -117,14 +106,14 @@ MgErr EvalOperator(		_CE_Instance	*ip,
 						goto error_MissingOperand;
 					if ((Lopd->type != OPTYPE_IDENT) || Lopd->deref)		// >>> #CE_3.0.5 2025-07-14
 						goto error_OperandNotVar;
-// >>> #CE_3.0.5 2025-07-14
+
 					Vopd = &(ip->LOpd);
 					copy_operand(Lopd, Vopd);	// copy var name and indexation info, they can be used to write the variable's value
 
-					err = OpdStack_OpdVarDataRef(ip, TRUE, Lopd, &lValue, &errf, &VMLOCKFLAGS, OPDVARDATAREF_LOCKHARD);
+					err = Operand_VarDataRef(ip, TRUE, Lopd, &lValue, &errf, &lLockFlags, OPDVARDATAREF_LOCKHARD);	// >>> #CE_4.0.4 2026-12-10
 					if (err || errf)
 						goto exit;
-					Lopd->deref = TRUE;			// >>> #CE_3.0.5 2025-07-14 : dereferce the operand form its variable
+					Lopd->deref = TRUE;			// >>> #CE_3.0.5 2025-07-14 : dereference the operand form its variable
 
 					if (lValue == (_OperandBase*)Lopd)	{	// TRUE if lValue doesn't refer to a variable (i.e. Operand Stack contains a value)
 						// === lValue contains a pointer to the operand on the top of the Operand Stack.
@@ -139,18 +128,19 @@ MgErr EvalOperator(		_CE_Instance	*ip,
 						if (err || errf)
 							goto exit;
 						// ===  assign the value to the variable
-						err = SetVarValue(ip, Vopd, (_OperandBase*)Ropd, &errf, VMLOCKFLAGS == OPDVARDATAREF_NOLOCK);
-						// >>> #CE_3.0.5 2025-07-15 : disabled: indexation is only used with OPTYPE_IDENT, but if we keep var name in the Operands Stack, we also must keep its indexation
+						err = SetVarValue(ip, Vopd, (_OperandBase*)Ropd, &errf, FALSE, FALSE);	// >>> #CE_4.0.4-r2 2026-12-20
+
+						// >>> #CE_3.0.5 2025-07-15 : disabled: indexation is only used with OPTYPE_IDENT, but if we keep var name in the Operand Stack, we also must keep its indexation
 						//_IndexInfo_ResetIndexation(Lopd);
 					}
 					else {
 						// === lValue contains a pointer to the variable's value inside VarMan
 						// === so, we copy the old variable value to the top of the Operand Stack; herewith, it will be a value but not IDENT anymore
-						// === afterward, execute the operation directly on the variable value in VarMan
-						//err = CpxOperation(ip, op, lValue, NULL, &errf);
+						// === afterwards, execute the operation directly on the variable value in VarMan
 						if (err = Var_Copy((_OperandBase*)Lopd, lValue))
 							goto exit;
 						err = exec_IncrementDecrement(ip, op, lValue, &errf);
+
 						vp = __VarInfoPnt_To_VarRecordPnt(lValue);
 						vp->writerID = ip->writerID;			// >>> #CE_3.0.7 2026-07-23
 						__UpdateVarWritingTimeNow(vp);			// >>> #CE_3.1.0-r6 2026-09-17
@@ -158,18 +148,16 @@ MgErr EvalOperator(		_CE_Instance	*ip,
 							err = _VHistory_AddCurValue(vp);	// >>> #CE_3.0.7 2026-07-25
 					}
 					goto exit;
-// <<< #CE_3.0.5 2025-07-14
-
-// <<< #CE_3.0 2025-04-21 / 2025-03-22
 	}
 
-	// Выполнить операцию
-	// ------------------
+	// ###############################
+	// ###    GENERAL OPERATIONS
+	// ###############################
 	switch(op->n_ops) {
 
-// ******************
-// Invalid operations
-// ******************
+	// **********************
+	// ### Invalid operations
+	// **********************
 	case 0 :
 		errf = LVTRUE;
 		err = CE_InternalError(ip, "Invalid operator (N_Opd==0)",NULL,NULL);
@@ -179,12 +167,11 @@ MgErr EvalOperator(		_CE_Instance	*ip,
 		err = CE_InternalError(ip, "Invalid operator (N_Opd>2)",NULL,NULL);
 		goto out;
 
-// ****************
-// Unary operations
-// ****************
+	// ********************
+	// ### Unary operations
+	// ********************
 	case 1 :
-		// ==========================================
-		// !!! ОПЕРАНД РАСКРУЧИВАЕМ ПРЯМО В СТЕКЕ !!!
+		// Operand value is taken right on the top of the Operand Stack
 		// ==========================================
 		Lopd = OpdStack_TopPnt(ip, &errf);
 		if (errf)
@@ -192,8 +179,8 @@ MgErr EvalOperator(		_CE_Instance	*ip,
 		err  = OpdStack_OpdValue(ip, Lopd, &errf);
 		if (err || errf)	goto exit;
 
-		// ***  Выполняем операцию  ***
-		// ============================
+		// ***  Execute unary operation  ***
+		// =================================
 		if (Lopd->type != OPTYPE_DBL) {
 			err = CpxOperation(ip, op, (_OperandBase*)Lopd, (_OperandBase*)Ropd, &errf);
 		}
@@ -215,40 +202,37 @@ MgErr EvalOperator(		_CE_Instance	*ip,
 		goto exit;
 
 
-// *****************
-// Binary operations
-// *****************
+	// *********************
+	// ### Binary operations
+	// *********************
 	case 2 :
-		// moved to "rest operators" section
-		//isAssign = op2_names[op->code].isAssign;
-
-		Ropd = OpdStack_TopPnt( ip, &errf);	//правый операнд
+		Ropd = OpdStack_TopPnt( ip, &errf);	// right-hand operand
 		OpdStack_DecLength( ip, &errf );
-		Lopd = OpdStack_TopPnt( ip, &errf);	//левый операнд
+		Lopd = OpdStack_TopPnt( ip, &errf);	// left-hand operand
 		if (errf)
 			goto error_MissingOperand;
 
 		switch(op->code) {
-			// ****  Диапазон индексов ****
+			// ****  Index Range operator ****
 			case OP2_IdxRange :
 				err = IdxRangeOperator(ip, Lopd, Ropd, &errf);
 				goto exit;
 
-			// ****  Присваивание ****
+			// ****  Assignment operator ****
 			case OP2_Assign :
-// >>> #CE_3.0.5 2025-07-13
 				if ((Lopd->type != OPTYPE_IDENT) || (Lopd->deref)) 		// >>> #CE_3.0.5 2025-07-14
 					goto error_LeftOperandNotVar;
-				err = OpdStack_OpdVarDataRef(ip, TRUE, Ropd, &rValue, &errf, &VMLOCKFLAGS, OPDVARDATAREF_LOCKHARD);
+				err = Operand_VarDataRef(ip, TRUE, Ropd, &rValue, &errf, &rLockFlags, OPDVARDATAREF_NOLOCK);	// >>> #CE_4.0.4 2026-12-12
 				if (err || errf)
 					goto exit;
-				Lopd->deref = TRUE;			// >>> #CE_3.0.5 2025-07-14 : dereferce the left-hand operand form its variable
+				Lopd->deref = TRUE;			// >>> #CE_3.0.5 2025-07-14 : dereference the left-hand operand form its variable
 				// info on the target variable (l-value) stays on the top of the Operand Stack but we mark is as dereferenced
-				err = SetVarValue(ip, Lopd, rValue, &errf, VMLOCKFLAGS == OPDVARDATAREF_NOLOCK);
-				goto exit;
-// <<< #CE_3.0.5 2025-07-13
 
-			// **** Операции сравнения ****
+				// >>> #CE_4.0.4-r2 2026-12-20 : always lock the target variable; if the value is a variable, lock it also
+				err = SetVarValue(ip, Lopd, rValue, &errf, TRUE, rValue != (_OperandBase*)Ropd);
+				goto exit;
+
+			// **** Equality operators ****
 			case OP2_Equal :
 			case OP2_NotEqual :
 				if (err = CompareOperandsForEquality( ip, Lopd, Ropd, &errf))
@@ -258,27 +242,24 @@ MgErr EvalOperator(		_CE_Instance	*ip,
 				goto exit;
 		}
 
-		// #########################
-		// ===  REST OPERATORS  ====
-		// #########################
+		// ################################
+		// ===  REST BINARY OPERATORS  ====
+		// ################################
 
 		isAssign = op2_names[op->code].isAssign;
+
 		if (isAssign) {
 			Vopd = &(ip->LOpd);
 			copy_operand(Lopd, Vopd);		// copy var name and indexation info, they can be used to write the variable's value
-// >>> #CE_3.0.5 2026-07-12
 			if ((Vopd->type != OPTYPE_IDENT) || (Vopd->deref))	// >>> #CE_3.0.5 2025-07-14
 				goto error_LeftOperandNotVar;
-			Lopd->deref = TRUE;				// >>> #CE_3.0.5 2025-07-14 : dereferce the left-hand operand form its variable
-// <<< #CE_3.0.5 2026-07-12
+			Lopd->deref = TRUE;				// >>> #CE_3.0.5 2025-07-14 : dereference the left-hand operand form its variable
 		}
-// >>> #CE_3.0.5 2026-07-12
-		err = OpdStack_OpdVarDataRef(ip, TRUE,     Ropd, &rValue, &errf, &VMLOCKFLAGS, isAssign ? OPDVARDATAREF_LOCKHARD : OPDVARDATAREF_LOCKSOFT);
-		if (err || errf)
+// >>> #CE_4.0.4-r2 2026-12-20
+		err = Operand_2VarsDataRef(ip, isAssign, Lopd, &lValue, Ropd, &rValue, &errf, &lLockFlags, &rLockFlags);
+		if (err || *err_f)
 			goto exit;
-		err = OpdStack_OpdVarDataRef(ip, isAssign, Lopd, &lValue, &errf, &VMLOCKFLAGS, isAssign ? OPDVARDATAREF_LOCKHARD : OPDVARDATAREF_LOCKSOFT);
-		if (err || errf)
-			goto exit;
+// <<< #CE_4.0.4-r2 2026-12-20
 
 		// #####  NOT DBL SCALAR ##### (if any operand is not DBL scalar)
 		if ((lValue->type != OPTYPE_DBL) || (rValue->type != OPTYPE_DBL)) {
@@ -290,7 +271,7 @@ MgErr EvalOperator(		_CE_Instance	*ip,
 
 		// ##### DBL SCALAR #####
 		switch(op->code) {
-		// **** Арифметические операции ****
+		// **** Arithmetic operations ****
 			case OP2_AssPlus :
 			case OP2_Plus :		lValue->num += rValue->num;
 								break;
@@ -309,7 +290,7 @@ MgErr EvalOperator(		_CE_Instance	*ip,
 			case OP2_AssPower :
 			case OP2_Power :	lValue->num = pow(lValue->num, rValue->num);
 								break;
-		// **** Сдвиги ****
+		// **** Shifts ****
 #pragma warning (push)
 #pragma warning (disable: 6297)		// x << y causes this warning, in CE help we warn end-users about undefined result if y is out of 0..31
 			case OP2_AssLShift :
@@ -319,7 +300,7 @@ MgErr EvalOperator(		_CE_Instance	*ip,
 			case OP2_AssRShift :
 			case OP2_RShift :	lValue->num = _DblToI32Bits(lValue->num) >> _DblToI32Bits(rValue->num);
 								break;
-		// **** Поразрядные операции ****
+		// **** Bitwise operations ****
 			case OP2_AssBitAND :
 			case OP2_BitAND :	lValue->num = _DblToI32Bits(lValue->num) & _DblToI32Bits(rValue->num);
 								break;
@@ -329,7 +310,7 @@ MgErr EvalOperator(		_CE_Instance	*ip,
 			case OP2_AssBitXOR :
 			case OP2_BitXOR :	lValue->num = _DblToI32Bits(lValue->num) ^ _DblToI32Bits(rValue->num);
 								break;
-		// **** Операции отношения ****
+		// **** Relation operations ****
 			case OP2_LessOrEq :	lValue->num = (lValue->num <= rValue->num) ? 1.0 : 0.0;
 								break;
 			case OP2_Less :		lValue->num = (lValue->num <  rValue->num) ? 1.0 : 0.0;
@@ -338,7 +319,7 @@ MgErr EvalOperator(		_CE_Instance	*ip,
 								break;
 			case OP2_Great :	lValue->num = (lValue->num >  rValue->num) ? 1.0 : 0.0;
 								break;
-		// **** Логические операции ****
+		// **** Logical operations ****
 			case OP2_LogAND :	lValue->num = _DblToI32Bits(lValue->num) && _DblToI32Bits(rValue->num);
 								break;
 			case OP2_LogOR :	lValue->num = _DblToI32Bits(lValue->num) || _DblToI32Bits(rValue->num);
@@ -348,45 +329,23 @@ MgErr EvalOperator(		_CE_Instance	*ip,
 		// *****************************
 			default :			goto error_BadOperator;
 		}
-		break;		// goto CheckAssign;
-// <<< #CE_3.0.5 2026-07-12
+		break;
 	}
 
 CheckAssign:
-/*
-	// ### we come here if only an operator has been done NOT DIRECTLY ON A VARIABLE
 	if (isAssign && !errf) {
-		// ***** Unlock VarMan to avoid a deadlock because SetVarValue() locks it also
-		if      (VMLOCKFLAGS == OPDVARDATAREF_LOCKHARD)	VARMAN_UNLOCK_EXCLUSIVE();
-		else if (VMLOCKFLAGS == OPDVARDATAREF_LOCKSOFT)	VARMAN_UNLOCK_SHARED();
-		VMLOCKFLAGS = OPDVARDATAREF_NOLOCK;
-
-		// ***** DO ASSIGNMENT *****
-		err = SetVarValue(ip, Vopd, lValue, &errf, TRUE);
-		// >>> #CE_3.0.5 2025-07-15 : indexation is only used with OPTYPE_IDENT, but if we keep var name in the Operands Stack, we also must keep its indexation
-	}
-*/
-	if (isAssign && !errf) {
-		if (lValue == (_OperandBase*)Lopd) {		// TRUE if lValue doesn't refer to a variable (i.e. Operand Stack contains a value)
-			// === operation has been performed on data in the left-hand operand (top of the Operands Stack)
+		if (lValue == (_OperandBase*)Lopd) {
+			// TRUE if lValue doesn't refer to a variable (i.e. the Operand Stack contains the value)
+			// === operation has been performed on data in the left-hand operand (top of the Operand Stack)
 			// === this means the top of Operand Stack contains the new value and it must be applied to the variable
 			// === IMPORTANT: it's typically not a whole variable value but a result of indexation
 			// === so, we copy the operand value to the variable, according to indexation
-
-			// ***** Unlock VarMan to avoid a deadlock because SetVarValue() locks it also
-#pragma warning (push)
-#pragma warning (disable: 26110)	// MS Code Analyser can't understand the idea
-			if      (VMLOCKFLAGS == OPDVARDATAREF_LOCKHARD)	VARMAN_UNLOCK_EXCLUSIVE();
-			else if (VMLOCKFLAGS == OPDVARDATAREF_LOCKSOFT)	VARMAN_UNLOCK_SHARED();
-			VMLOCKFLAGS = OPDVARDATAREF_NOLOCK;
-#pragma warning (pop)
-			// ***** DO ASSIGNMENT *****
-			err = SetVarValue(ip, Vopd, lValue, &errf, TRUE);
-			// >>> #CE_3.0.5 2025-07-15 : indexation is only used with OPTYPE_IDENT, but if we keep var name in the Operands Stack, we also must keep its indexation
+			err = SetVarValue(ip, Vopd, lValue, &errf, FALSE, FALSE);	// >>> #CE_4.0.4 2026-12-11 : for compound assignments, variables are already locked
+			// >>> #CE_3.0.5 2025-07-15 : indexation is only used with OPTYPE_IDENT, but if we keep var name in the Operand Stack, we also must keep its indexation
 		}
 		else {
 			// === lValue contains a pointer to the variable's value inside VarMan
-			// === so, we have performed an operation directly on a variable value within VarMan
+			// === so, we have performed the operation directly on a variable value within VarMan
 			// === afterwards, we need to complete the assignment by updating some variable's service data
 			vp = __VarInfoPnt_To_VarRecordPnt(lValue);
 			vp->writerID = ip->writerID;			// >>> #CE_3.0.7 2026-07-25
@@ -408,13 +367,23 @@ out:
 	if (errf) {
 		*err_f = errf;
 	}
-	// ***** Unlock VarMan if we had locked it
-#pragma warning (push)
-#pragma warning (disable: 26110)	// MS Code Analyser can't understand the idea
-	if      (VMLOCKFLAGS == OPDVARDATAREF_LOCKHARD)	VARMAN_UNLOCK_EXCLUSIVE();
-	else if (VMLOCKFLAGS == OPDVARDATAREF_LOCKSOFT)	VARMAN_UNLOCK_SHARED();
-	VMLOCKFLAGS = OPDVARDATAREF_NOLOCK;
-#pragma warning (pop)
+	// ***** Unlock VarMan variables if we have locked any
+// >>> #CE_4.0.4-r2 2026-12-20
+	if ((lLockFlags != OPDVARDATAREF_NOLOCK) && (rLockFlags != OPDVARDATAREF_NOLOCK)) {
+		CE_VARMAN_UNLOCK_2VARIABLES(ip,	__VarInfoPnt_To_VarRecordPnt(Lopd->vpnt), lLockFlags == OPDVARDATAREF_LOCKHARD,
+										__VarInfoPnt_To_VarRecordPnt(Ropd->vpnt), rLockFlags == OPDVARDATAREF_LOCKHARD);
+	}
+	else {
+		if (rLockFlags != OPDVARDATAREF_NOLOCK) {
+			CE_VARMAN_UNLOCK_VARIABLE(ip, __VarInfoPnt_To_VarRecordPnt(Ropd->vpnt), rLockFlags == OPDVARDATAREF_LOCKHARD);
+			//rLockFlags = OPDVARDATAREF_NOLOCK;
+		}
+		if (lLockFlags != OPDVARDATAREF_NOLOCK) {
+			CE_VARMAN_UNLOCK_VARIABLE(ip, __VarInfoPnt_To_VarRecordPnt(Lopd->vpnt), lLockFlags == OPDVARDATAREF_LOCKHARD);
+			//lLockFlags = OPDVARDATAREF_NOLOCK;
+		}
+	}
+// <<< #CE_4.0.4-r2 2026-12-20
 
 // >>> #CE_3.0.5 2025-07-13
 //#define		TRACE_ME_HERE

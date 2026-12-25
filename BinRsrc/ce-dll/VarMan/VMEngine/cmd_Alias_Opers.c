@@ -29,8 +29,9 @@ MgErr	vmCmd_Alias_Operation(
 				LVBoolean	*err_f,
 				uInt16		*err_c)
 {
-	_VarRecord	*vp;
-	_AliasRecord	*ap;
+	_VarRecord		*vp = NULL;
+	_AliasRecord	*ap = NULL;
+	uInt32			cmd;
 	int32		vcIndex;
 	char		*pnt;
 	int32		len;
@@ -42,19 +43,23 @@ MgErr	vmCmd_Alias_Operation(
 	}
 	*err_c = VM_ERR_NOERROR;
 
-	VARMAN_LOCK_EXCLUSIVE();		// >>> #CE_3.0.2 2026-06-08
-	//	EnterCriticalSection( &ctblLock );
+	cmd = (uInt32)par->num;
+	if ((cmd < VM_SUBCMD_ALIAS_New) || (cmd > VM_SUBCMD_ALIAS_Dispose))
+		return noErr;
 
-	// ***	Find variable
-	// ------------------
+
+	// ### find the variable
 	if ( !(vp = __GetVarPointer(*VCH, glob, name, &vcIndex, err_c)) ) {
 		*err_f = LVTRUE;
-		goto out;
+		return noErr;
 	}
+	VARMAN_LOCK_VARIABLE(vp, TRUE);		// >>> #CE_4.0.4 2026-12-11
+	VARMAN_LOCK_EXCLUSIVE();			// >>> #CE_4.0.4 2026-12-11
+
 	pnt = LStrBuf(*(par->str));
 	len = LStrLen(*(par->str));
 
-	switch( (int32)(par->num) ) {
+	switch( cmd ) {
 
 		case VM_SUBCMD_ALIAS_Dispose :
 			if (!(vp->alias)) {
@@ -98,13 +103,12 @@ MgErr	vmCmd_Alias_Operation(
 			break;
 
 		default:
-			*err_f = LVFALSE;
-			*err_c = VM_ERR_NOERROR;
 			break;
 	}
 out:
-	VARMAN_UNLOCK_EXCLUSIVE();		// >>> #CE_3.0.2 2026-06-08
-	//	LeaveCriticalSection( &ctblLock );
+	VARMAN_UNLOCK_EXCLUSIVE();				// >>> #CE_4.0.4 2026-12-11
+	VARMAN_UNLOCK_VARIABLE(vp, TRUE);		// >>> #CE_4.0.4 2026-12-11
+
 	return err;
 }
 

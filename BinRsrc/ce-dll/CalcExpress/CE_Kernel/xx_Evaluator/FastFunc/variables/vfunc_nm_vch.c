@@ -184,8 +184,8 @@ MgErr _vfunc_vstats ( enum	_vstats_type	type,
 	glob = (VCHandle < 0 ? TRUE : FALSE);
 
 	// ### Execute
-	VARMAN_LOCK_SHARED();
 	if (vp = __GetVarPointer(VCHandle, &glob, vname->str, NULL, &errc)) {
+		CE_VARMAN_LOCK_VARIABLE(ip, vp, FALSE);									// >>> #CE_4.0.4 2026-12-10
 		switch (type) {
 			case kVSTYPE_DTYPE	:	res->num = (float64)(vp->inf.type);		break;
 			case kVSTYPE_CRE_ID	:	res->num = (float64)(vp->creatorID);	break;
@@ -197,9 +197,8 @@ MgErr _vfunc_vstats ( enum	_vstats_type	type,
 			case kVSTYPE_WR_CNT	:	res->num = (float64)(vp->writeCnt);		break;
 			default:				res->num = -1.0;						break;
 		}
+		CE_VARMAN_UNLOCK_VARIABLE(ip, vp, FALSE);									// >>> #CE_4.0.4 2026-12-10
 	}
-	VARMAN_UNLOCK_SHARED();		// >>> #CE_3.0.2 2026-06-08
-
 out:
 	if (errc)
 		res->num = __vfunc_err_code(errc);

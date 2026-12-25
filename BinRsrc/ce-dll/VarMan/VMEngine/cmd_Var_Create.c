@@ -36,7 +36,7 @@ MgErr	__varCreate_CmdX (
 	}
 	*err_c = VM_ERR_NOERROR;
 
-	// ***	определить контекст
+	// ### get the Variable Context index
 	if (*glob)	idx = CTBL_GBLIDX;
 	else		idx = ctbl_find_index(vch);
 	if (idx < 0) {
@@ -44,37 +44,38 @@ MgErr	__varCreate_CmdX (
 		*err_c = VM_ERR_CTX_INVHANDLE;
 		goto out;
 	}
-	hktbl = &(((*ctbl)->data[idx]).hktbl[0]);	//	hktbl = ((*ctbl)->data[idx]).hktbl;
+	// ### pointer to the Hash Table
+	hktbl = &(((*vm_ctblHdl)->data[idx]).hktbl[0]);	//	hktbl = ((*ctbl)->data[idx]).hktbl;
 
-
-	// ***	разложить имя/алиас на составляющие
+	// ### parse name_spec
 	if ( _ParseNameAlias(name, &nai, TRUE, err_c))	{	// >>> #CE_3.0.2 2026-06-14
 		*err_f = LVTRUE;
 		goto out;	// err_f и err_c уже установлены
 	}
-	// ***	Если имя не указано, то создать уникальное имя переменной
+	// ### if no name, create a unique random name
 	if (!nai.flgName) {
 		if (err = __Create_RandomName(&RndName))
 			goto out;
 		nai.pntName = RndName;
 		nai.lenName = StrLen(RndName);
 	}
-
-	// ***	Создать переменную
+	// ### create the variable and add it to the Hash Table
 	err = Var_Create( hktbl, nai.pntName, nai.lenName, par, writerID, extfunc, extdata, &vp, err_f, err_c);
 	if (err || *err_f)
 		goto out;
+	//vp->vchandle = vch;	// >>> #CE_4.0.4 2026-12-15
+	vp->vchandle = ((*vm_ctblHdl)->data[idx]).key;	// >>> #CE_4.0.4 2026-12-15
 
-	// *** write pointer to _VarInfo
+	// ### write pointer to _VarInfo
 	if (vipp) {
 		*vipp = &(vp->inf);
 	}
-	// ***	создать алиас (if any)
+	// ### create an alias if requested
 	if (nai.flgAlias) {
 		err = Alias_Create( nai.pntAlias, nai.lenAlias, vp, idx, err_f, err_c);
 		if (err || *err_f) {
-			// Если ошибка создания алиаса, то уничтожить переменную
-			Var_Destroy(hktbl, vp->name);
+			// *** If alias is not created, destroy the variable
+			Var_Delete(hktbl, vp->name, TRUE);	// >>> #CE_4.0.4 2026-12-15
 			goto out;
 		}
 	}
@@ -129,6 +130,9 @@ MgErr	vmCmd_Var_Create(
 	VARMAN_LOCK_EXCLUSIVE();
 
 	err = __varCreate_CmdX(vch, glob, name, par, writerID, wrStats, NULL, NULL, NULL, err_f, err_c);
+
+	// ### Destroy pending deleted variables (conditionally)
+	//varman_DelVarList_Clear(FALSE);			// >>> #CE_4.0.4 2026-12-15
 
 	VARMAN_UNLOCK_EXCLUSIVE();
 
