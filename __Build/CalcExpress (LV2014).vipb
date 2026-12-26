@@ -1,7 +1,7 @@
-<VI_Package_Builder_Settings Version="2018" Created_Date="2026-10-12 08:35:53" Modified_Date="2026-12-25 13:00:39" Creator="kostya" Comments="" ID="e7e653b62634261d1b28be578b769d8b">
+<VI_Package_Builder_Settings Version="2018" Created_Date="2026-10-12 08:35:53" Modified_Date="2026-12-26 08:06:27" Creator="kostya" Comments="" ID="bd754f1eae215a2c14e1abc4344ed488">
   <Library_General_Settings>
     <Package_File_Name>calcexpress</Package_File_Name>
-    <Library_Version>4.1.0.148</Library_Version>
+    <Library_Version>4.1.0.150</Library_Version>
     <Auto_Increment_Version>false</Auto_Increment_Version>
     <Library_Source_Folder>..\__Deploy\LV 14.0</Library_Source_Folder>
     <Library_Output_Folder>..\__Packaged</Library_Output_Folder>
@@ -56,9 +56,10 @@ The complete CalcExpress help manual can be accessed at any time via the &lt;b&g
       <Copyright>Copyright (c) 2000-2026, Konstantin Shifershteyn</Copyright>
       <Packager>Konstantin Shifershteyn</Packager>
       <URL>https://github.com/konstantin-shifershteyn/calcexpress</URL>
-      <Release_Notes>&lt;b&gt;VERSION 4.1.0&lt;/b&gt;
+      <Release_Notes>
+&lt;b&gt;VERSION 4.1.0&lt;/b&gt;
 * Major revamp to improve the performance of the Variable Manager and script engine:
-  - Variable management is significantly better optimized for multithreaded applications.
+  - Variable management is significantly optimized for multithreaded applications.
   - New per-variable synchronization reduces cross-thread contention, speeding up script execution.
   - Added an option to bypass synchronization when variables do not need to be shared, further accelerating script execution.
   - Optimized variable statistics collection speeds up variable writes.

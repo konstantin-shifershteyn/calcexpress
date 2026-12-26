@@ -30,7 +30,7 @@ for (i=0; i < size; i++) {
 }
 
 if (CallLevel() >= 2) {   // ### limit the scan depth
-  return lim | (size(dirs) > size);  // return non-zero if there are remaining unscanned folders
+  return lim || (size(dirs) > size);  // return non-zero if there are remaining unscanned folders
 }
 if (CallLevel() == 0) {
   // ### finalize and indicate the found folders if this instance is at
